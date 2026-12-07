@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# The outputs of a real cfc, byte for byte.
+test/fixtures/cfc/* text eol=lf
