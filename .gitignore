@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+# The cfc of one platform, put there by the build (scripts/fetch-cfc.mjs); never committed.
+bin/
+# Downloaded release archives, each verified against cfc-binaries.json.
+.cache/
+.vscode-test/
+*.vsix
+.DS_Store

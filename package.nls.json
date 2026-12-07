@@ -1,0 +1,23 @@
+{
+  "command.category": "CFC",
+  "command.copy.title": "Copy as LLM Context",
+  "command.saveAs.title": "Save LLM Context As…",
+  "command.copyChanged.title": "Copy Changed Files as LLM Context",
+  "command.copyChangedSince.title": "Copy Changes Since… as LLM Context",
+  "capabilities.untrustedWorkspaces.description": "Copying and saving a selection work in a workspace that is not trusted. The two commands on changed files are off there: for them cfc starts git, and git runs the filters the repository configures. What the workspace says about ignore files is not applied either.",
+  "capabilities.virtualWorkspaces.description": "cfc reads files from disk, so the extension needs a workspace on a file system.",
+  "configuration.title": "CFC LLM Context",
+  "configuration.format.description": "The layout of a document.",
+  "configuration.format.plain": "Plain text",
+  "configuration.format.markdown": "Markdown",
+  "configuration.format.xml": "XML",
+  "configuration.includeTree.description": "Include the directory tree. A document of a selection shows the tree of what is embedded, not that of the whole folder.",
+  "configuration.respectGitignore.description": "Respect `.gitignore` and `.ignore` files, also those of the repository above the workspace folder. Not taken from the settings of a workspace that is not trusted.",
+  "configuration.alwaysIgnore.description": "Patterns in gitignore syntax that every run ignores, on top of the ignore files: not embedded with a folder, not in the tree. A file that is selected by name is embedded all the same. Not taken from the settings of a workspace that is not trusted.",
+  "configuration.tokenBudget.description": "The most tokens (`cl100k_base`) a document may have, as in `100k` or `1M`; empty for no budget. A document then holds the files that fit, the important ones first, and the notification says how many were left out. Needs cfc 0.8.0 or newer.",
+  "configuration.tokenBudget.pattern": "A number of tokens, or with k or M for thousands or millions, as in 100k",
+  "configuration.includeDiff.description": "Add the unified diff to a document of changed files, before the files as they are now.",
+  "configuration.maxClipboardSize.description": "The largest document that is copied to the clipboard: a number of bytes, or with `K`, `M` or `G` for KiB, MiB or GiB, as in `8M`. Empty for the most the extension holds in memory (32 MiB). A larger document is offered to be saved to a file instead.",
+  "configuration.maxClipboardSize.pattern": "A number of bytes, or with K, M or G for KiB, MiB or GiB, as in 8M",
+  "configuration.cfcPath.description": "The path of a `cfc` executable of your own (0.7.0 or newer); empty to use the one that comes with the extension. This is a setting of the machine: a workspace cannot set it."
+}

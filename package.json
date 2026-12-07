@@ -1,0 +1,220 @@
+{
+  "name": "cfc-llm-context",
+  "displayName": "CFC LLM Context",
+  "description": "Copy files and folders as one document for a language model: header, directory tree and files, as plain text, Markdown or XML. Runs the bundled cfc; nothing leaves your machine.",
+  "version": "0.1.0",
+  "publisher": "src-dbgr",
+  "license": "MIT",
+  "private": true,
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/src-dbgr/cfc-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/src-dbgr/cfc-vscode/issues"
+  },
+  "homepage": "https://github.com/src-dbgr/cfc-vscode#readme",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "llm",
+    "context",
+    "prompt",
+    "ai",
+    "concatenate",
+    "tokens",
+    "clipboard",
+    "cfc"
+  ],
+  "engines": {
+    "vscode": "^1.101.0",
+    "node": ">=22.13.0"
+  },
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%capabilities.untrustedWorkspaces.description%",
+      "restrictedConfigurations": [
+        "cfcLlmContext.respectGitignore",
+        "cfcLlmContext.alwaysIgnore"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "%capabilities.virtualWorkspaces.description%"
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "cfcLlmContext.copy",
+        "title": "%command.copy.title%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "cfcLlmContext.saveAs",
+        "title": "%command.saveAs.title%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "cfcLlmContext.copyChanged",
+        "title": "%command.copyChanged.title%",
+        "category": "%command.category%",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "cfcLlmContext.copyChangedSince",
+        "title": "%command.copyChangedSince.title%",
+        "category": "%command.category%",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "cfcLlmContext.copy",
+          "group": "6_copypath@80"
+        },
+        {
+          "command": "cfcLlmContext.saveAs",
+          "group": "6_copypath@81"
+        },
+        {
+          "command": "cfcLlmContext.copyChanged",
+          "group": "6_copypath@82"
+        },
+        {
+          "command": "cfcLlmContext.copyChangedSince",
+          "group": "6_copypath@83"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "%configuration.title%",
+      "properties": {
+        "cfcLlmContext.format": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "markdown",
+            "xml"
+          ],
+          "enumItemLabels": [
+            "%configuration.format.plain%",
+            "%configuration.format.markdown%",
+            "%configuration.format.xml%"
+          ],
+          "default": "plain",
+          "scope": "resource",
+          "order": 10,
+          "markdownDescription": "%configuration.format.description%"
+        },
+        "cfcLlmContext.includeTree": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "order": 20,
+          "markdownDescription": "%configuration.includeTree.description%"
+        },
+        "cfcLlmContext.respectGitignore": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "order": 30,
+          "markdownDescription": "%configuration.respectGitignore.description%"
+        },
+        "cfcLlmContext.alwaysIgnore": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "default": [],
+          "scope": "resource",
+          "order": 40,
+          "markdownDescription": "%configuration.alwaysIgnore.description%"
+        },
+        "cfcLlmContext.tokenBudget": {
+          "type": "string",
+          "default": "",
+          "pattern": "^\\s*(\\d+\\s*[kKmM]?)?\\s*$",
+          "patternErrorMessage": "%configuration.tokenBudget.pattern%",
+          "scope": "resource",
+          "order": 50,
+          "markdownDescription": "%configuration.tokenBudget.description%"
+        },
+        "cfcLlmContext.includeDiff": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "order": 60,
+          "markdownDescription": "%configuration.includeDiff.description%"
+        },
+        "cfcLlmContext.maxClipboardSize": {
+          "type": "string",
+          "default": "8M",
+          "pattern": "^\\s*(\\d+\\s*[kKmMgG]?([iI]?[bB])?)?\\s*$",
+          "patternErrorMessage": "%configuration.maxClipboardSize.pattern%",
+          "scope": "window",
+          "order": 70,
+          "markdownDescription": "%configuration.maxClipboardSize.description%"
+        },
+        "cfcLlmContext.cfcPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 80,
+          "markdownDescription": "%configuration.cfcPath.description%"
+        }
+      }
+    }
+  },
+  "files": [
+    "dist/extension.js",
+    "bin/**",
+    "images/icon.png",
+    "package.nls.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "fetch-cfc": "node scripts/fetch-cfc.mjs",
+    "build": "node esbuild.mjs --production",
+    "build:dev": "npm run fetch-cfc && node esbuild.mjs",
+    "build:tests": "node esbuild.mjs --tests",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test:unit": "vitest run",
+    "test:integration": "npm run build && npm run build:tests && vscode-test",
+    "test": "npm run fetch-cfc && npm run test:unit && npm run test:integration",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "vscode:prepublish": "node scripts/prepublish.mjs",
+    "package": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.20.7",
+    "@types/vscode": "1.101.0",
+    "@vscode/test-cli": "0.0.15",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+bin/
+.cache/
+.vscode-test/
+package-lock.json
+test/fixtures/cfc/
+licenses/cfc-LICENSE
+licenses/cl100k_base.vocab.LICENSE
