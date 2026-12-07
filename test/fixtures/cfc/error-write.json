@@ -1,0 +1,1 @@
+{"schema_version":1,"error":{"kind":"write","message":"Cannot write /work/no-such-directory/context.txt: No such file or directory (os error 2)","path":"/work/no-such-directory/context.txt"}}

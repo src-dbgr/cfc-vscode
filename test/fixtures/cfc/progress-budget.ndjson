@@ -1,0 +1,4 @@
+{"event":"fit","offered":5,"total":5,"taken":3}
+{"event":"file","index":1,"total":3,"display_path":"project/.gitignore","bytes":320,"skipped":null}
+{"event":"file","index":2,"total":3,"display_path":"project/docs/guide.md","bytes":385,"skipped":null}
+{"event":"file","index":3,"total":3,"display_path":"project/src/main.rs","bytes":453,"skipped":null}
