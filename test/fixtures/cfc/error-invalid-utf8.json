@@ -1,0 +1,1 @@
+{"schema_version":1,"error":{"kind":"invalid_utf8","message":"/work/not-utf8.txt is not valid UTF-8: its tokens cannot be counted","path":"/work/not-utf8.txt"}}

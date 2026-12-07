@@ -1,0 +1,1 @@
+{"schema_version":1,"error":{"kind":"token_budget_too_small","message":"The token budget of 5 tokens is too small: the document takes 40 tokens before its first file","path":null,"token_budget":5,"tokens_needed":40}}

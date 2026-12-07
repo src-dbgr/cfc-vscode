@@ -1,0 +1,1 @@
+{"schema_version":1,"command":"concat","root":"/work/project","format":"plain","output":null,"bytes":65,"tokens":null,"counts":{"embedded":0,"skipped":1},"files":[{"path":"/work/project/target","relative_path":"target","display_path":"project/target","size":null,"in_document":false,"skipped":{"reason":"ignored"}}],"warnings":[],"document":null}

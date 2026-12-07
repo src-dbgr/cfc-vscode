@@ -1,0 +1,6 @@
+{"event":"warning","kind":"output_in_project","message":"The output file is a file of the project and was left out of the document: /work/project/context.txt","path":"/work/project/context.txt"}
+{"event":"file","index":1,"total":5,"display_path":"project/.gitignore","bytes":425,"skipped":null}
+{"event":"file","index":2,"total":5,"display_path":"project/big.txt","bytes":4573,"skipped":null}
+{"event":"file","index":3,"total":5,"display_path":"project/docs/guide.md","bytes":4638,"skipped":null}
+{"event":"file","index":4,"total":5,"display_path":"project/src/main.rs","bytes":4706,"skipped":null}
+{"event":"file","index":5,"total":5,"display_path":"project/src/sub/a.txt","bytes":4769,"skipped":null}

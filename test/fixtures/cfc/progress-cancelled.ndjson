@@ -1,0 +1,5 @@
+{"event":"file","index":1,"total":10000,"display_path":"large/d1/f1.txt","bytes":298169,"skipped":null}
+{"event":"file","index":2,"total":10000,"display_path":"large/d1/f10.txt","bytes":300270,"skipped":null}
+{"event":"file","index":3,"total":10000,"display_path":"large/d1/f100.txt","bytes":302372,"skipped":null}
+{"event":"cancelling"}
+{"event":"error","kind":"cancelled","message":"Operation was cancelled by the user","path":null}

@@ -1,0 +1,1 @@
+{"schema_version":1,"error":{"kind":"invalid_pattern","message":"Invalid pattern `[`: error parsing glob '[': unclosed character class; missing ']'","path":null,"pattern":"["}}
