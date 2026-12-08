@@ -1,5 +1,7 @@
 # CFC LLM Context
 
+[![Visual Studio Marketplace](https://vsmarketplacebadges.dev/version/src-dbgr.cfc-llm-context.svg)](https://marketplace.visualstudio.com/items?itemName=src-dbgr.cfc-llm-context)
+
 Turns files and folders of a workspace into **one document for a language model**: a header, the
 directory tree and the files, as plain text, Markdown or XML. Select them in the Explorer, choose
 **Copy as LLM Context**, and paste.
@@ -81,8 +83,10 @@ The notification says how many files were left out.
 
 ## Installation
 
-- **From the Marketplace**: search for "CFC LLM Context" in the Extensions view and install it. VS
-  Code picks the package for your platform.
+- **From the Marketplace**: install
+  [CFC LLM Context](https://marketplace.visualstudio.com/items?itemName=src-dbgr.cfc-llm-context) from
+  the Visual Studio Marketplace, or search for "CFC LLM Context" in the Extensions view of VS Code.
+  VS Code picks the package for your platform.
 - **From a file**: take the `.vsix` for your platform from the
   [releases](https://github.com/src-dbgr/cfc-vscode/releases), then **Extensions: Install from
   VSIX…** in the Command Palette.
@@ -202,6 +206,10 @@ document holds the files you selected as they are.
 - [`docs/publishing.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/docs/publishing.md):
   the accounts, and how a tag publishes a release.
 - [`CHANGELOG.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/CHANGELOG.md)
+- [`CONTRIBUTING.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/CONTRIBUTING.md): how to
+  build, test and propose a change.
+- [`SECURITY.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/SECURITY.md): how to report a
+  vulnerability, in private.
 - [`docs/cli.md` of cfc](https://github.com/src-dbgr/context-file-concat/blob/main/docs/cli.md):
   the interface the extension talks to.
 
