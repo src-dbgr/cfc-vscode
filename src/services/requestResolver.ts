@@ -12,6 +12,17 @@ export interface ContextSpec {
   readonly changes?: ChangedFiles;
 }
 
+/** What a request is resolved for. */
+export interface ResolutionContext {
+  /** The folders of the workspace, absolute. */
+  readonly workspaceFolders: readonly string[];
+  /** Whether the user has said to trust the workspace. */
+  readonly trusted: boolean;
+  readonly settings: CfcSettings;
+  /** What the cfc in use can do. */
+  readonly capabilities: CfcCapabilities;
+}
+
 /** What became of a {@link ContextSpec}. */
 export type RequestResolution =
   | { readonly kind: 'resolved'; readonly request: ContextRequest; readonly budgetApplied: boolean }
@@ -30,12 +41,8 @@ export type RequestResolution =
 export class ContextRequestResolver {
   constructor(private readonly scopes: ContextScopes = new ContextScopes()) {}
 
-  async resolve(
-    spec: ContextSpec,
-    workspaceFolders: readonly string[],
-    settings: CfcSettings,
-    capabilities: CfcCapabilities,
-  ): Promise<RequestResolution> {
+  async resolve(spec: ContextSpec, context: ResolutionContext): Promise<RequestResolution> {
+    const { workspaceFolders, settings, capabilities } = context;
     if (spec.changes && !capabilities.changed) return { kind: 'changes_unsupported' };
     const resolution = spec.changes
       ? await this.scopes.ofRootOf(spec.items, workspaceFolders)
@@ -57,6 +64,9 @@ export class ContextRequestResolver {
             alwaysIgnore: settings.alwaysIgnore,
             changed: spec.changes,
             tokenBudget: capabilities.tokenBudget ? settings.tokenBudget : undefined,
+            // In a workspace that is not trusted a run reads nothing outside of its root, for a cfc that can keep to it:
+            // a link in a repository somebody else made may lead anywhere (notes.txt -> ~/.aws/credentials).
+            keepToProject: capabilities.keepToProject && !context.trusted ? true : undefined,
           },
         };
       }

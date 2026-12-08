@@ -157,6 +157,33 @@ describe.skipIf(!binary)('a real cfc', () => {
     expect(fs.readdirSync(directory)).toEqual(['earlier.txt']);
   });
 
+  it('does not replace an earlier file by a document that holds markers and no content', async () => {
+    const root = project();
+    const directory = temporaryDirectory();
+    const earlier = path.join(directory, 'earlier.txt');
+    fs.writeFileSync(earlier, 'the document of an earlier run');
+    const generator = new ContextGenerator(client());
+    // Files that are named are in the document whatever they are: a missing one as a marker, without content.
+    const named = request(root, ['logo.png', 'no-such-file.txt'], []);
+    await expect(generator.save(named, earlier)).rejects.toBeInstanceOf(NothingToEmbedError);
+    await expect(generator.save(named, path.join(directory, 'new.txt'))).rejects.toBeInstanceOf(
+      NothingToEmbedError,
+    );
+    expect(fs.readFileSync(earlier, 'utf8')).toBe('the document of an earlier run');
+    expect(fs.readdirSync(directory)).toEqual(['earlier.txt']);
+  });
+
+  it('replaces an earlier file by a document that holds a file', async () => {
+    const file = path.join(temporaryDirectory(), 'context.txt');
+    fs.writeFileSync(file, 'the document of an earlier run');
+    const result = await new ContextGenerator(client()).save(
+      request(project(), ['README.md', 'logo.png'], []),
+      file,
+    );
+    expect(result.embeddedCount).toBe(1);
+    expect(fs.readFileSync(file, 'utf8')).toContain('# Project');
+  });
+
   it('writes a document to a file in the format that was asked for', async () => {
     const root = project();
     const file = path.join(temporaryDirectory(), 'context.md');

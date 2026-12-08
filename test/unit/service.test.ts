@@ -2,7 +2,12 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { VerifiedBinary } from '../../src/client/binary/verifier';
 import { REQUIRED_FEATURES } from '../../src/client/model/capabilities';
-import { CancelledError, CfcBinaryError, CfcFailedError } from '../../src/client/model/errors';
+import {
+  CancelledError,
+  CfcBinaryError,
+  CfcFailedError,
+  CfcProtocolError,
+} from '../../src/client/model/errors';
 import type { ConcatResult } from '../../src/client/model/results';
 import { NothingToEmbedError, type ContextRequest } from '../../src/context/generator';
 import { ContextScopes, gitRepository } from '../../src/context/scope';
@@ -159,6 +164,7 @@ describe('copying a selection', () => {
         alwaysIgnore: [],
         changed: undefined,
         tokenBudget: undefined,
+        keepToProject: undefined,
       },
     });
   });
@@ -312,16 +318,55 @@ describe('copying a selection', () => {
   });
 });
 
+describe('a workspace that is not trusted', () => {
+  const keeping = [...REQUIRED_FEATURES, 'changed', 'token_budget', 'keep_to_project'];
+
+  it('has cfc keep to the project, if the cfc in use can', async () => {
+    const { service, rendered, file } = setup({ trusted: false, features: keeping });
+    await service.copyToClipboard({ items: [file('README.md')] });
+    expect(rendered[0]?.request.keepToProject).toBe(true);
+  });
+
+  it('does not ask that of a cfc that cannot, and not in a workspace that is trusted', async () => {
+    const cannot = setup({ trusted: false });
+    await cannot.service.copyToClipboard({ items: [cannot.file('README.md')] });
+    expect(cannot.rendered[0]?.request.keepToProject).toBeUndefined();
+
+    const trusted = setup({ trusted: true, features: keeping });
+    await trusted.service.copyToClipboard({ items: [trusted.file('README.md')] });
+    expect(trusted.rendered[0]?.request.keepToProject).toBeUndefined();
+  });
+});
+
+describe('a result without a document', () => {
+  it('never reaches the clipboard, and is told as cfc answering unexpectedly', async () => {
+    const { service, shown, clipboard, file } = setup({
+      render: () => Promise.reject(new CfcProtocolError("The cfc output lacks the field 'document'")),
+    });
+    await service.copyToClipboard({ items: [file('README.md')] });
+    expect(clipboard).toEqual([]);
+    expect(shown[0]).toMatchObject({ severity: 'error' });
+    expect(shown[0]?.text).toContain("cfc answered unexpectedly: The cfc output lacks the field 'document'");
+
+    // And should a generator hand one out all the same: the clipboard is not given an empty text.
+    const lax = setup({ render: () => Promise.resolve(result({ document: undefined })) });
+    await lax.service.copyToClipboard({ items: [lax.file('README.md')] });
+    expect(lax.clipboard).toEqual([]);
+  });
+});
+
 describe('unloading the extension', () => {
   it('ends the run that is under way, like a cancellation', async () => {
-    const { service, shown, clipboard, file } = setup({
+    const context = setup({
       render: (_request, _limit, signal) =>
         new Promise((_resolve, reject) =>
           signal?.addEventListener('abort', () => reject(new CancelledError())),
         ),
     });
+    const { service, shown, clipboard, file, rendered } = context;
     const run = service.copyToClipboard({ items: [file('README.md')] });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Until the run is under way, however long that takes.
+    await expect.poll(() => rendered.length, { timeout: 15_000 }).toBe(1);
     service.dispose();
     await run;
     expect(clipboard).toEqual([]);

@@ -3,7 +3,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { CfcBinaryError } from '../model/errors';
-import { BUNDLE_DIRECTORY, BUNDLE_MANIFEST, readBundle, runsOn, type Host } from './bundle';
+import { readBundle, runsOn, type Host } from './bundle';
 
 /** The executable to run, before it was asked what it is. */
 export interface ResolvedBinary {
@@ -53,11 +53,8 @@ async function customBinary(written: string, home: string): Promise<string> {
 async function bundled(environment: ResolverEnvironment): Promise<ResolvedBinary> {
   const host = environment.host ?? { platform: process.platform, arch: process.arch };
   const bundle = await readBundle(environment.extensionPath);
-  if (!bundle) {
-    const expectedAt = path.join(environment.extensionPath, BUNDLE_DIRECTORY, BUNDLE_MANIFEST);
-    throw new CfcBinaryError({ kind: 'bundle_missing', expectedAt });
-  }
-  if (!runsOn(bundle.target, host)) throw new CfcBinaryError({ kind: 'unsupported_platform', ...host });
+  // The universal package holds no cfc: it is what VS Code installs where there is no package of the platform.
+  if (!bundle || !runsOn(bundle, host)) throw new CfcBinaryError({ kind: 'unsupported_platform', ...host });
   if (!(await exists(bundle.executable)))
     throw new CfcBinaryError({ kind: 'bundle_missing', expectedAt: bundle.executable });
   const runnable = await makeRunnable(
@@ -70,7 +67,8 @@ async function bundled(environment: ResolverEnvironment): Promise<ResolvedBinary
 /**
  * The bundled cfc where it can be run. A package keeps the executable bit, but the extension does
  * not rely on it: it is set if it is missing, and if that cannot be done (an installation the user
- * may not write) the executable is copied once to the storage of the extension.
+ * may not write) the executable is copied once to the storage of the extension, and that copy is
+ * used from then on.
  */
 async function makeRunnable(executable: string, fallbackDirectory: string): Promise<string> {
   if (await isExecutable(executable)) return executable;
@@ -82,6 +80,12 @@ async function makeRunnable(executable: string, fallbackDirectory: string): Prom
   }
   const copy = path.join(fallbackDirectory, path.basename(executable));
   try {
+    // The directory is one of this version and target: a copy of the same size that can be run is the copy of an earlier start.
+    const [original, earlier] = await Promise.all([
+      fs.stat(executable),
+      fs.stat(copy).catch(() => undefined),
+    ]);
+    if (earlier?.isFile() && earlier.size === original.size && (await isExecutable(copy))) return copy;
     await fs.mkdir(fallbackDirectory, { recursive: true });
     await fs.copyFile(executable, copy);
     await fs.chmod(copy, 0o755);

@@ -46,9 +46,9 @@ export type BinaryProblem =
   | { readonly kind: 'custom_not_found'; readonly path: string }
   /** The file of the settings may not be executed. */
   | { readonly kind: 'custom_not_executable'; readonly path: string }
-  /** This package of the extension holds no cfc for this operating system and processor. */
+  /** This package of the extension holds no cfc for this operating system and processor: the universal package, or one of another platform. */
   | { readonly kind: 'unsupported_platform'; readonly platform: string; readonly arch: string }
-  /** The extension should hold a cfc and does not: the installation is damaged. */
+  /** The package says it holds a cfc and the file is not there: the installation is damaged. */
   | { readonly kind: 'bundle_missing'; readonly expectedAt: string }
   /** The bundled cfc could not be made executable or copied to where it can run. */
   | { readonly kind: 'install_failed'; readonly path: string; readonly detail: string }

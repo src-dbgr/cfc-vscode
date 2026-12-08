@@ -68,14 +68,19 @@ export class BaseBranch {
     const refs = repository === undefined ? undefined : await refsDirectory(repository);
     if (refs === undefined) return FALLBACK_BRANCH;
 
+    // packed-refs may be megabytes: it is read once for all the branches that are looked for, and only if one is.
+    let packed: Promise<Buffer | undefined> | undefined;
+    const hasBranch = (name: string): Promise<boolean> =>
+      isBranch(refs, name, () => (packed ??= read(path.join(refs, 'packed-refs'), MAX_PACKED_REFS_BYTES)));
+
     const head = await firstLine(path.join(refs, 'refs', 'remotes', 'origin', 'HEAD'));
     const target = head?.replace(/^ref:/, '').trim();
     if (target?.startsWith(REMOTE_PREFIX)) {
       const remote = target.slice(REMOTE_PREFIX.length);
-      if (isBranchName(remote)) return (await hasBranch(refs, remote)) ? remote : `origin/${remote}`;
+      if (isBranchName(remote)) return (await hasBranch(remote)) ? remote : `origin/${remote}`;
     }
     for (const name of USUAL_NAMES) {
-      if (await hasBranch(refs, name)) return name;
+      if (await hasBranch(name)) return name;
     }
     return FALLBACK_BRANCH;
   }
@@ -101,7 +106,7 @@ export function isBranchName(name: string): boolean {
     !name.includes('..') &&
     !name.includes('@{') &&
     // eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
-    !/[\u0000-\u001f\u007f ~^:?*[\\\p{Cf}�]/u.test(name) &&
+    !/[\u0000-\u001f\u007f ~^:?*[\\\p{Cf}\ufffd]/u.test(name) &&
     name.split('/').every((part) => part !== '' && !part.startsWith('.') && !part.endsWith('.lock'))
   );
 }
@@ -122,11 +127,15 @@ async function refsDirectory(repository: string): Promise<string | undefined> {
   return common ? path.resolve(own, common) : own;
 }
 
-async function hasBranch(refs: string, name: string): Promise<boolean> {
+async function isBranch(
+  refs: string,
+  name: string,
+  packedRefs: () => Promise<Buffer | undefined>,
+): Promise<boolean> {
   const ref = `refs/heads/${name}`;
   if (await isRegularFile(path.join(refs, ...ref.split('/')))) return true;
   // A branch that was not touched for a while has no file of its own: it is a line of packed-refs, "<hash> <ref>".
-  const packed = await read(path.join(refs, 'packed-refs'), MAX_PACKED_REFS_BYTES);
+  const packed = await packedRefs();
   if (packed === undefined) return false;
   return (
     packed.includes(` ${ref}\n`) ||

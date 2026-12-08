@@ -4,6 +4,7 @@ import { CfcClient } from './client/client';
 import { CfcExecutor } from './client/exec/executor';
 import { NodeProcessRunner } from './client/process/nodeRunner';
 import { askRevision, registerCommands } from './commands/commands';
+import { BaseBranch } from './context/baseBranch';
 import { ContextGenerator } from './context/generator';
 import { CfcNotifier } from './notification/notifier';
 import type { Messages, UserPrompts } from './notification/ports';
@@ -64,6 +65,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionInternals {
     manageWorkspaceTrust: () => seams.prompts.manageWorkspaceTrust(),
   };
   const notifier = new CfcNotifier(messages, prompts);
+  const baseBranch = new BaseBranch();
   const service = new LlmContextService({
     client,
     generator: new ContextGenerator(client),
@@ -82,6 +84,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionInternals {
       notifier,
       prompts,
       settings,
+      suggestBranch: (directory) => baseBranch.suggestInTime(directory),
       askRevision: (suggestion) => seams.askRevision(suggestion),
     }),
   );

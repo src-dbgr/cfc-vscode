@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import type { CfcClient } from '../client/client';
+import { CfcProtocolError } from '../client/model/errors';
 import {
   firstFiles,
   type CfcFilters,
@@ -24,6 +25,8 @@ export interface ContextRequest {
   readonly changed?: ChangedFiles;
   /** Fit the document into this many tokens. Only for a cfc that can (`token_budget`). */
   readonly tokenBudget?: number;
+  /** Read nothing outside of the root, also not through a link. Only for a cfc that can (`keep_to_project`). */
+  readonly keepToProject?: boolean;
 }
 
 export interface RunOptions {
@@ -97,6 +100,9 @@ export class ContextGenerator {
     const result = await this.concat(request, { kind: 'in_result' }, maxOutputBytes, run);
     if (holdsNothing(request, result.embeddedCount, result.skippedCount))
       throw nothingToEmbed(request, result);
+    // A run that was asked for the document and answers without one is no answer: the clipboard is not given nothing.
+    if (result.document === undefined)
+      throw new CfcProtocolError("The cfc output lacks the field 'document'");
     return result;
   }
 
@@ -104,16 +110,18 @@ export class ContextGenerator {
    * Writes the document to a file, which is replaced only by a complete document. The result
    * lists the files that were skipped.
    *
-   * A document without a file is not to replace an earlier one, and cfc writes whatever it is
-   * asked for. So where there is an earlier file, cfc is asked first what the run would select.
-   * Where there is none, the run is simply made, and a document that turns out to hold no file is
-   * removed again: nothing was there to keep, and the project is not scanned twice.
+   * A document without the content of a file is not to replace an earlier one, and cfc writes
+   * whatever it is asked for. So where there is an earlier file, the run is made twice: first
+   * without writing anything, which tells exactly what the document would hold (a plan cannot: a
+   * file that is named and turns out to be binary, too large or unreadable is a marker in the
+   * document, not content, and that shows only when it is read), then into the file. Where there is
+   * none, the run is simply made, and a document that turns out to hold no file is removed again:
+   * nothing was there to keep.
    *
-   * With a budget of tokens the question costs more: whether any file fits can only be told by
-   * reading the files, so over an earlier file they are read twice. That is the price of never
-   * replacing a document by one that holds no file; it is paid only where there is a file to keep.
+   * So over an earlier file the files are read twice. That is the price of never replacing a
+   * document by one that holds nothing; it is paid only where there is a file to keep.
    *
-   * @throws NothingToEmbedError if no file is selected; the file is then as it was before
+   * @throws NothingToEmbedError if the document would hold the content of no file; the file is then as it was before
    */
   async save(request: ContextRequest, file: string, run: RunOptions = {}): Promise<ConcatResult> {
     const replaces = await fs.access(file).then(
@@ -121,18 +129,9 @@ export class ContextGenerator {
       () => false,
     );
     if (replaces) {
-      const plan = await this.client.plan(
-        { name: 'plan', options: optionsOf(request) },
-        { ...run, keep: firstFiles(MAX_LISTED_FILES, (entry) => entry.skipped?.reason === 'ignored') },
-      );
-      if (holdsNothing(request, plan.selectedCount, plan.leftOutCount)) {
-        throw nothingToEmbed(request, {
-          files: plan.files,
-          warnings: plan.warnings,
-          tokenBudget: plan.tokenBudget,
-          overBudgetCount: plan.overBudgetCount,
-        });
-      }
+      const measured = await this.concat(request, { kind: 'measure' }, undefined, run);
+      if (holdsNothing(request, measured.embeddedCount, measured.skippedCount))
+        throw nothingToEmbed(request, measured);
     }
     const result = await this.concat(request, { kind: 'to_file', file }, undefined, run);
     if (!replaces && holdsNothing(request, result.embeddedCount, result.skippedCount)) {
@@ -178,6 +177,7 @@ export function optionsOf(request: ContextRequest): CfcOptions {
     treeOfSelection: selection && filters.includeTree,
     changed: request.changed,
     tokenBudget: request.tokenBudget,
+    keepToProject: request.keepToProject,
   };
 }
 

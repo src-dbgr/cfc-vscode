@@ -149,11 +149,10 @@ export class NodeProcessRunner implements ProcessRunner {
           reject(ending);
           return;
         }
-        resolve({
-          exitCode: exit?.code ?? null,
-          stdout: Buffer.concat(stdout).toString('utf8'),
-          stderrTail: stderrTail.join('\n'),
-        });
+        const text = Buffer.concat(stdout).toString('utf8');
+        // The pieces are not held beside the text they became.
+        stdout.length = 0;
+        resolve({ exitCode: exit?.code ?? null, stdout: text, stderrTail: stderrTail.join('\n') });
       };
 
       child.once('spawn', () => {

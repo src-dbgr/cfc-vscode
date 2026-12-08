@@ -95,7 +95,9 @@ export class LlmContextService {
         }
       });
       if (!done) return;
-      await this.parts.clipboard.write(done.result.document ?? '');
+      // The generator hands out no result without a document.
+      if (done.result.document === undefined) return;
+      await this.parts.clipboard.write(done.result.document);
       this.parts.notifier.copied(done.result, done.note);
     });
   }
@@ -103,7 +105,7 @@ export class LlmContextService {
   /** Generates the document into a file. A file has no size limit. */
   async saveToFile(spec: ContextSpec, file: string): Promise<void> {
     await this.exclusively(async () => {
-      const title = Texts.progress.save(Presentation.brief(Presentation.fileName(file)));
+      const title = Presentation.plain(Texts.progress.save(Presentation.brief(Presentation.fileName(file))));
       const done = await this.run(title, spec, (resolved, run) =>
         this.parts.generator.save(resolved.request, file, run),
       );
@@ -168,12 +170,12 @@ export class LlmContextService {
         reporter.report(Texts.progress.starting);
         const binary = await client.binary(signal);
         const settings = settingsSource.read(spec.items[0]?.path);
-        const resolution = await resolver.resolve(
-          spec,
-          workspace.folders(),
+        const resolution = await resolver.resolve(spec, {
+          workspaceFolders: workspace.folders(),
+          trusted: workspace.isTrusted(),
           settings,
-          capabilitiesOf(binary.version),
-        );
+          capabilities: capabilitiesOf(binary.version),
+        });
         switch (resolution.kind) {
           case 'nothing_selected':
             notifier.nothingSelected();

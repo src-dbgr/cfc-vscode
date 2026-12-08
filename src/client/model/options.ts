@@ -67,10 +67,14 @@ export interface CfcOptions {
   readonly changed?: ChangedFiles;
   /** Make the document of the files that fit into this many tokens. Only for a cfc that can (`token_budget`). */
   readonly tokenBudget?: number;
+  /** Read nothing outside of {@link root}, also not through a link. Only for a cfc that can (`keep_to_project`). */
+  readonly keepToProject?: boolean;
 }
 
 /** Where the document of a `concat` goes. */
 export type ConcatDestination =
+  /** Nowhere: the run is a complete one and tells how large the document is and what it holds. */
+  | { readonly kind: 'measure' }
   /** Into the result (`document`); the document is held in memory. */
   | { readonly kind: 'in_result' }
   /** Into a file, which is replaced only by a complete document. */
