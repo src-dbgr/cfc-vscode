@@ -103,10 +103,13 @@ describe('the pinned cfc release', () => {
       'darwin-arm64',
       'darwin-x64',
       'linux-x64',
+      'win32-arm64',
       'win32-x64',
     ]);
     // The static binary runs on every Linux: the package for Alpine holds the same archive.
     expect(pinned.targets['alpine-x64']).toEqual(pinned.targets['linux-x64']);
+    // There is no cfc for Windows on arm64: its package holds the x64 one, which its emulation runs.
+    expect(pinned.targets['win32-arm64']).toEqual({ ...pinned.targets['win32-x64'], hosts: ['win32-arm64'] });
     expect(pinned.targets['linux-x64']?.rustTarget).toBe('x86_64-unknown-linux-musl');
     expect(archiveUrl(pinned, 'win32-x64')).toBe(
       `https://github.com/src-dbgr/context-file-concat/releases/download/v${pinned.version}/cfc-${pinned.version}-x86_64-pc-windows-msvc.zip`,
@@ -165,11 +168,11 @@ describe('the pinned cfc release', () => {
     ).toThrow(/SHA-256/);
   });
 
-  it('maps the machine of the build to its target, Windows on arm64 to the x64 one', async () => {
+  it('maps the machine of the build to its target', async () => {
     const pinned = await readPins();
     expect(hostTarget(pinned, { platform: 'darwin', arch: 'arm64' })).toBe('darwin-arm64');
     expect(hostTarget(pinned, { platform: 'linux', arch: 'x64' })).toBe('linux-x64');
-    expect(hostTarget(pinned, { platform: 'win32', arch: 'arm64' })).toBe('win32-x64');
+    expect(hostTarget(pinned, { platform: 'win32', arch: 'arm64' })).toBe('win32-arm64');
     expect(hostTarget(pinned, { platform: 'linux', arch: 'arm64' })).toBeUndefined();
   });
 });

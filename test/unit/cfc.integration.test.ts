@@ -173,6 +173,31 @@ describe.skipIf(!binary)('a real cfc', () => {
     expect(fs.readdirSync(directory)).toEqual(['earlier.txt']);
   });
 
+  it('does not count the earlier document as a file of the new one, where it lies in the selection', async () => {
+    const root = project();
+    // A folder that holds nothing for a document but the document of an earlier run, under a name a pattern would read otherwise.
+    const earlier = path.join(root, 'out', 'context [1].txt');
+    write(root, {
+      'out/context [1].txt': 'the document of an earlier run',
+      'out/logo.png': '\x89PNG\r\n\x1a\n\0\0\0\0',
+    });
+    const generator = new ContextGenerator(client());
+    await expect(generator.save(request(root, [], ['out']), earlier)).rejects.toBeInstanceOf(
+      NothingToEmbedError,
+    );
+    await expect(
+      generator.save(request(root, ['out/context [1].txt'], ['out']), earlier),
+    ).rejects.toBeInstanceOf(NothingToEmbedError);
+    expect(fs.readFileSync(earlier, 'utf8')).toBe('the document of an earlier run');
+
+    // With a file beside it the document is written, and does not hold the document before it.
+    write(root, { 'out/notes.md': '# Notes\n' });
+    const result = await generator.save(request(root, [], ['out']), earlier);
+    expect(result.embeddedCount).toBe(1);
+    expect(fs.readFileSync(earlier, 'utf8')).toContain('# Notes');
+    expect(fs.readFileSync(earlier, 'utf8')).not.toContain('the document of an earlier run');
+  });
+
   it('replaces an earlier file by a document that holds a file', async () => {
     const file = path.join(temporaryDirectory(), 'context.txt');
     fs.writeFileSync(file, 'the document of an earlier run');

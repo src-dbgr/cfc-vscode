@@ -32,7 +32,7 @@ All notable changes to CFC LLM Context for VS Code are documented here. The form
 - Settings under `cfcLlmContext.*`: format, directory tree, `.gitignore`, patterns that are always
   ignored, token budget, diff, the largest clipboard document, and the path to a `cfc` of your own
   (0.7.0 or newer; one without the changed files or the token budget is told as that).
-- Packages for macOS (arm64, x64), Windows (x64), Linux (x64) and Alpine Linux (x64), each with
+- Packages for macOS (arm64, x64), Windows (x64, arm64), Linux (x64) and Alpine Linux (x64), each with
   the `cfc` for its platform, verified against the checksums of its release, and a universal
   package without a `cfc` for every other platform, which asks for the path of one.
 - What a notification shows of a file name, a path or a message of `cfc` is shown as text: it

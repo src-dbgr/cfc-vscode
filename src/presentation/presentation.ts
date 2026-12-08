@@ -214,7 +214,8 @@ function progressOf(event: ProgressEvent): { message: string; fraction?: number 
           count(event.total),
           brief(fileName(event.displayPath)),
         ),
-        fraction: event.total > 0 ? event.index / event.total : undefined,
+        // A run before the run that writes moves no bar: the bar would stand at its end when the second run begins.
+        fraction: event.total > 0 && !event.preliminary ? event.index / event.total : undefined,
       };
     case 'cancelling':
       return { message: Texts.progress.cancelling };

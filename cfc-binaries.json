@@ -12,7 +12,8 @@
     "names them (<process.platform>-<process.arch>); the first target that names a machine is the one the",
     "build takes for it. The Linux binary is the static one (musl): it runs on every x64 distribution,",
     "whatever its libc, which is why the package for Alpine holds the same archive. Windows on arm64 runs",
-    "the x64 binary through its emulation."
+    "the x64 binary through its emulation (Windows 11; Windows 10 on arm64 has none for x64), so its",
+    "package holds that archive."
   ],
   "version": "0.8.0",
   "baseUrl": "https://github.com/src-dbgr/context-file-concat/releases/download",
@@ -33,7 +34,13 @@
       "rustTarget": "x86_64-pc-windows-msvc",
       "archive": "zip",
       "sha256": "192f33870c22f9acf484a962498cb53e897382fc7e92a7951b860d3d1eb25f75",
-      "hosts": ["win32-x64", "win32-arm64"]
+      "hosts": ["win32-x64"]
+    },
+    "win32-arm64": {
+      "rustTarget": "x86_64-pc-windows-msvc",
+      "archive": "zip",
+      "sha256": "192f33870c22f9acf484a962498cb53e897382fc7e92a7951b860d3d1eb25f75",
+      "hosts": ["win32-arm64"]
     },
     "linux-x64": {
       "rustTarget": "x86_64-unknown-linux-musl",

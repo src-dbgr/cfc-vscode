@@ -148,6 +148,11 @@ export type ProgressEvent =
       readonly bytes: number;
       /** The `skipped.reason` if the document does not hold the content of the file. */
       readonly skippedReason?: string;
+      /**
+       * The run is one that comes before the run that writes (it only tells what the document would
+       * hold): how far it is says nothing about how far the whole is.
+       */
+      readonly preliminary?: boolean;
     }
   | { readonly event: 'warning'; readonly warning: CfcWarning }
   | { readonly event: 'cancelling' }

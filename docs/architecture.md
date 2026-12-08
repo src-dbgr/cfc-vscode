@@ -107,9 +107,7 @@ one the scan does not list comes back as `ignored`. A selection gets `--tree=sel
 with a value are written `--name=value`, and the root follows `--`.
 
 A document without the content of any file is not produced (`NothingToEmbedError`): a copy checks
-the result before it touches the clipboard, and takes a result without a document for no answer; a
-save over an existing file makes the run without writing first, which tells exactly how many files
-the document would hold the content of (a plan cannot: a named file that is binary or unreadable
+the result before it touches the clipboard, and takes a result without a document for no answer; a save over an existing file makes the run without writing first (without the output file, which the run that writes leaves out as well), which tells how many files the document would hold the content of (a plan cannot: a named file that is binary or unreadable
 is a marker, and that shows when it is read), and a save to a new file removes a document that
 turned out to hold no file. A document of the changed
 files is worth having without a file (its list of changes and its diff say what changed); for it
@@ -211,8 +209,7 @@ not cached. Every way this can go wrong is a `BinaryProblem` value, worded in on
 with a button to the setting.
 
 **The universal package** holds no `bin/`. VS Code installs the package of exactly its platform
-where there is one and the universal one everywhere else (it has no rule that gives Windows on
-arm64 the x64 package). There the extension says that this package holds no `cfc` for the
+where there is one and the universal one everywhere else (it has no rule that gives Windows on arm64 the x64 package, which is why there is a package for `win32-arm64` that holds the x64 binary). There the extension says that this package holds no `cfc` for the
 platform, with the button to `cfcLlmContext.cfcPath`.
 
 Which target `vscode:prepublish` builds for, and when it builds nothing, is in

@@ -71,11 +71,22 @@ const child = spawn(
   ],
   { stdio: 'inherit', shell: false },
 );
+// A VS Code that does not come to an end (a dialog nobody answers, a window that does not load) fails the run.
+const TIMEOUT_MS = 3 * 60 * 1000;
+const timeout = setTimeout(() => {
+  console.error(
+    `The tests in Restricted Mode did not end within ${TIMEOUT_MS / 60_000} minutes; VS Code is ended.`,
+  );
+  child.kill('SIGKILL');
+  process.exit(1);
+}, TIMEOUT_MS);
+
 child.on('error', (error) => {
   console.error(error);
   process.exit(1);
 });
 child.on('exit', (code, signal) => {
+  clearTimeout(timeout);
   console.log(`Exit code:   ${code ?? signal}`);
   process.exit(code ?? 1);
 });

@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import type { CfcClient } from '../client/client';
 import { CfcProtocolError } from '../client/model/errors';
 import {
@@ -10,7 +11,7 @@ import {
   type FileFilter,
 } from '../client/model/options';
 import type { CfcWarning, ConcatResult, FileEntry, ProgressListener } from '../client/model/results';
-import type { ContextScope } from './scope';
+import { isWithin, relativeTo, type ContextScope } from './scope';
 
 /** Everything that determines a document: where it is taken from and what it is made of. */
 export interface ContextRequest {
@@ -129,7 +130,7 @@ export class ContextGenerator {
       () => false,
     );
     if (replaces) {
-      const measured = await this.concat(request, { kind: 'measure' }, undefined, run);
+      const measured = await this.measure(request, file, run);
       if (holdsNothing(request, measured.embeddedCount, measured.skippedCount))
         throw nothingToEmbed(request, measured);
     }
@@ -141,14 +142,56 @@ export class ContextGenerator {
     return result;
   }
 
+  /**
+   * The run that is going to write `file`, made without writing: what the document would hold.
+   *
+   * It counts as the run that writes will: cfc leaves its output file out of the document, so
+   * where that file lies in the project, this run leaves it out as well (as an ignored path, and
+   * not as a file that was named), or an earlier document would count as a file of the new one.
+   * It counts no tokens, which nobody is told, and its progress moves no bar.
+   *
+   * Between the two runs the project may change: the document that is written is that of the
+   * files as they are then, which may be fewer than were counted.
+   */
+  private measure(request: ContextRequest, file: string, run: RunOptions): Promise<ConcatResult> {
+    const { scope } = request;
+    const target = path.resolve(file);
+    const inProject = isWithin(scope.root, target) && target !== path.resolve(scope.root);
+    const relative = relativeTo(scope.root, target);
+    const without: ContextRequest = !inProject
+      ? request
+      : {
+          ...request,
+          scope:
+            scope.kind === 'selection'
+              ? { ...scope, files: scope.files.filter((named) => named !== relative) }
+              : scope,
+          alwaysIgnore: [...request.alwaysIgnore, exactly(relative)],
+        };
+    const { onProgress } = run;
+    return this.concat(
+      without,
+      { kind: 'measure' },
+      undefined,
+      {
+        ...run,
+        onProgress:
+          onProgress &&
+          ((event) => onProgress(event.event === 'file' ? { ...event, preliminary: true } : event)),
+      },
+      false,
+    );
+  }
+
   private concat(
     request: ContextRequest,
     destination: ConcatDestination,
     maxOutputBytes: number | undefined,
     run: RunOptions,
+    countTokens = true,
   ): Promise<ConcatResult> {
     return this.client.concat(
-      { name: 'concat', options: optionsOf(request), destination, countTokens: true, maxOutputBytes },
+      { name: 'concat', options: optionsOf(request), destination, countTokens, maxOutputBytes },
       { ...run, keep: namedFiles() },
     );
   }
@@ -179,6 +222,14 @@ export function optionsOf(request: ContextRequest): CfcOptions {
     tokenBudget: request.tokenBudget,
     keepToProject: request.keepToProject,
   };
+}
+
+/**
+ * A pattern in gitignore syntax that matches one path of the root and nothing else: anchored at
+ * the root, and with the characters that mean something in a pattern taken as themselves.
+ */
+export function exactly(relativePath: string): string {
+  return '/' + relativePath.replace(/[\\*?[\]]/g, '\\$&').replace(/ $/, '\\ ');
 }
 
 /**
