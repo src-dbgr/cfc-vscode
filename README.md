@@ -203,8 +203,6 @@ document holds the files you selected as they are.
 
 - [`docs/architecture.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/docs/architecture.md):
   the layers and the decisions behind them, and how to build and test.
-- [`docs/publishing.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/docs/publishing.md):
-  the accounts, and how a tag publishes a release.
 - [`CHANGELOG.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/CHANGELOG.md)
 - [`CONTRIBUTING.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/CONTRIBUTING.md): how to
   build, test and propose a change.
