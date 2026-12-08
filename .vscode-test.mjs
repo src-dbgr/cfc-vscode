@@ -11,7 +11,9 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cfc-vscode-it-')));
+const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cfcit-')));
+// The workspaces and the profile are gone with the run that made them.
+process.on('exit', () => fs.rmSync(base, { recursive: true, force: true }));
 
 /**
  * @param {string} directory
@@ -73,7 +75,8 @@ const shared = {
   version: process.env.VSCODE_TEST_VERSION || 'stable',
   mocha: { ui: /** @type {const} */ ('bdd'), timeout: 60_000 },
   // No other extension, and a profile of its own: nothing of the VS Code of whoever runs this is read or written.
-  launchArgs: ['--disable-extensions', '--user-data-dir', path.join(base, 'user-data')],
+  // (A short name: VS Code keeps a socket in there, and the path of a socket has a limit of some hundred characters.)
+  launchArgs: ['--disable-extensions', '--user-data-dir', path.join(base, 'u')],
 };
 
 export default defineConfig([

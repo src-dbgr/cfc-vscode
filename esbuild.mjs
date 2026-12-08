@@ -22,7 +22,7 @@ const shared = {
 if (tests) {
   await fs.rm('out', { recursive: true, force: true });
   const entryPoints = [];
-  for await (const file of fs.glob('test/integration/**/*.test.ts')) entryPoints.push(file);
+  for await (const file of fs.glob('test/integration/**/*.{test,runner}.ts')) entryPoints.push(file);
   await esbuild.build({
     ...shared,
     entryPoints,
