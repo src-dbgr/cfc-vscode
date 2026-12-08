@@ -3,13 +3,15 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ExecuteOptions } from '../../../src/client/exec/executor';
 import { DEFAULT_FILTERS, type ConcatCommand, type PlanCommand } from '../../../src/client/model/options';
-import type { ConcatResult, FileEntry, PlanResult } from '../../../src/client/model/results';
+import type { ConcatResult, FileEntry, PlanResult, ProgressEvent } from '../../../src/client/model/results';
 import {
   ContextGenerator,
+  exactly,
   NothingToEmbedError,
   optionsOf,
   type ContextRequest,
 } from '../../../src/context/generator';
+import * as Presentation from '../../../src/presentation/presentation';
 import { temporaryDirectory } from '../helpers';
 
 const selection: ContextRequest = {
@@ -60,6 +62,8 @@ function planResult(more: Partial<PlanResult> = {}): PlanResult {
 /** A client that answers with given results and records the commands; a concat into a file writes it, as cfc does. */
 class FakeClient {
   readonly commands: (ConcatCommand | PlanCommand)[] = [];
+  /** What every concat reports while it runs. */
+  progress: ProgressEvent[] = [];
 
   constructor(
     private readonly concatAnswer: ConcatResult = concatResult(),
@@ -68,6 +72,7 @@ class FakeClient {
 
   concat(command: ConcatCommand, options?: ExecuteOptions): Promise<ConcatResult> {
     this.commands.push(command);
+    for (const event of this.progress) options?.onProgress?.(event);
     if (command.destination.kind === 'to_file') fs.writeFileSync(command.destination.file, 'a document');
     const keep = options?.keep ?? (() => true);
     return Promise.resolve({ ...this.concatAnswer, files: this.concatAnswer.files.filter(keep) });
@@ -257,6 +262,61 @@ describe('a document in a file', () => {
       { name: 'concat', destination: { kind: 'to_file', file }, options: optionsOf(selection) },
     ]);
     expect(fs.readFileSync(file, 'utf8')).toBe('a document');
+  });
+});
+
+describe('the run before a file is replaced', () => {
+  const existing = (name: string): string => {
+    const file = path.join(temporaryDirectory(), name);
+    fs.writeFileSync(file, 'the document of an earlier run');
+    return file;
+  };
+
+  it('counts no tokens, and its progress moves no bar', async () => {
+    const events: ProgressEvent[] = [];
+    const client = new FakeClient();
+    client.progress = [{ event: 'file', index: 1, total: 2, displayPath: 'project/a.rs', bytes: 10 }];
+    await new ContextGenerator(client).save(selection, existing('context.txt'), {
+      onProgress: (event) => events.push(event),
+    });
+    expect(client.commands).toMatchObject([
+      { destination: { kind: 'measure' }, countTokens: false },
+      { destination: { kind: 'to_file' }, countTokens: true },
+    ]);
+    expect(events.map((event) => event.event === 'file' && event.preliminary)).toEqual([true, undefined]);
+    expect(events.map((event) => Presentation.progress(event)?.fraction)).toEqual([undefined, 0.5]);
+  });
+
+  it('leaves the file that is going to be written out, as the run that writes does', async () => {
+    const root = temporaryDirectory();
+    const target = path.join(root, 'out', 'context [1].txt');
+    fs.mkdirSync(path.dirname(target));
+    fs.writeFileSync(target, 'the document of an earlier run');
+    const request: ContextRequest = {
+      ...selection,
+      scope: { kind: 'selection', root, files: ['README.md', 'out/context [1].txt'], directories: ['out'] },
+    };
+    const client = new FakeClient();
+    await new ContextGenerator(client).save(request, target);
+    const [measure, write] = client.commands;
+    // Not as a file that was named (cfc would embed it whatever is ignored), and ignored as exactly that path.
+    expect(measure?.options.files).toEqual(['README.md', 'out']);
+    expect(measure?.options.filters.ignorePatterns).toEqual(['*.snap', '/out/context \\[1\\].txt']);
+    // The run that writes is the run that was asked for: cfc leaves its output file out itself.
+    expect(write?.options).toEqual(optionsOf(request));
+  });
+
+  it('ignores nothing for a file outside of the project', async () => {
+    const client = new FakeClient();
+    await new ContextGenerator(client).save(selection, existing('context.txt'));
+    expect(client.commands[0]?.options).toEqual(optionsOf(selection));
+  });
+
+  it('writes a path as a pattern that matches that path alone', () => {
+    expect(exactly('out/context.txt')).toBe('/out/context.txt');
+    expect(exactly('a*b/[x]?.md')).toBe('/a\\*b/\\[x\\]\\?.md');
+    expect(exactly('back\\slash ')).toBe('/back\\\\slash\\ ');
+    expect(exactly('!important')).toBe('/!important');
   });
 });
 

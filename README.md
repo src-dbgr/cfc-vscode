@@ -87,22 +87,23 @@ The notification says how many files were left out.
   [releases](https://github.com/src-dbgr/cfc-vscode/releases), then **Extensions: Install from
   VSIX…** in the Command Palette.
 
-| Platform             | Package        | Bundled `cfc`                                          |
-| -------------------- | -------------- | ------------------------------------------------------ |
-| macOS, Apple silicon | `darwin-arm64` | `aarch64-apple-darwin`                                 |
-| macOS, Intel         | `darwin-x64`   | `x86_64-apple-darwin`                                  |
-| Windows, x64         | `win32-x64`    | `x86_64-pc-windows-msvc`                               |
-| Linux, x64           | `linux-x64`    | `x86_64-unknown-linux-musl` (static, any distribution) |
-| Alpine Linux, x64    | `alpine-x64`   | `x86_64-unknown-linux-musl` (the same binary)          |
-| every other          | universal      | none                                                   |
+| Platform             | Package        | Bundled `cfc`                                                       |
+| -------------------- | -------------- | ------------------------------------------------------------------- |
+| macOS, Apple silicon | `darwin-arm64` | `aarch64-apple-darwin`                                              |
+| macOS, Intel         | `darwin-x64`   | `x86_64-apple-darwin`                                               |
+| Windows, x64         | `win32-x64`    | `x86_64-pc-windows-msvc`                                            |
+| Windows, arm64       | `win32-arm64`  | `x86_64-pc-windows-msvc` (runs through the emulation of Windows 11) |
+| Linux, x64           | `linux-x64`    | `x86_64-unknown-linux-musl` (static, any distribution)              |
+| Alpine Linux, x64    | `alpine-x64`   | `x86_64-unknown-linux-musl` (the same binary)                       |
+| every other          | universal      | none                                                                |
 
-On every other platform (Linux on arm64, Windows on arm64, Alpine on arm64, …) VS Code installs
-the universal package, which holds no `cfc`. The extension then says so when it is first used,
-with a button to the setting: install `cfc` yourself (`cargo install`, a package manager, or a
-release archive: see
+On every other platform (Linux on arm64, Alpine on arm64, …) VS Code installs the universal
+package, which holds no `cfc`. The extension then says so when it is first used, with a button to
+the setting: install `cfc` yourself (`cargo install`, a package manager, or a release archive: see
 [its documentation](https://github.com/src-dbgr/context-file-concat/blob/main/docs/cli.md#install))
-and set `cfcLlmContext.cfcPath`. (VS Code installs the package of exactly its platform or the
-universal one; Windows on arm64 does not get the x64 package, although it could run its `cfc`.)
+and set `cfcLlmContext.cfcPath`. (The package for Windows on arm64 holds the x64 `cfc`, as there is
+no `cfc` built for arm64. Windows 11 runs it; Windows 10 on arm64 cannot, and the extension then
+says that the bundled `cfc` cannot be run, with the same button.)
 
 Requirements: VS Code 1.101 or newer. The two commands on changed files need git 2.30 or newer on
 the `PATH`. In a window that is connected to another machine (SSH, a container, WSL) the extension
