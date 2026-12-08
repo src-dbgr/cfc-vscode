@@ -81,6 +81,7 @@ function everyMessage(): string[] {
   notifier.nothingToEmbed({ emptyDirectories: [], ignoreFilesAbove: [], changed: { diff: false } });
   notifier.changesUntrusted();
   notifier.changesUnsupported(EVIL);
+  notifier.untrustedUnsupported(EVIL);
   notifier.noFolder();
   notifier.busy();
   notifier.tooLargeForClipboard(10, 20, 'plain', () => undefined);

@@ -32,8 +32,9 @@ export interface CfcError {
   readonly path?: string;
   /**
    * Set where {@link path} is the file the run was asked to write the document to, and so not a
-   * file of the selection: cfc tells both with the same kinds (`outside_project`, `not_a_file`),
-   * and which of the two it is shows only against what was asked.
+   * file of the selection, whatever the kind: for `write`, whose path is always that file, and for
+   * `outside_project` and `not_a_file`, which cfc tells of a file of the selection as well, so that
+   * which of the two it is shows only against what was asked.
    */
   readonly pathIsOutput?: true;
   /** Only for `invalid_pattern`. */

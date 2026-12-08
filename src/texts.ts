@@ -68,6 +68,10 @@ export const Texts = {
     'Clear the path to cfc in the settings to use the bundled one.',
   changesUntrusted:
     'Not available in a workspace that is not trusted: for the changed files git is started, and git runs the filters its repository configures.',
+  untrustedUnsupported: (version: string, needed: string) =>
+    `Not available in a workspace that is not trusted with this cfc: the cfc in use is ${version}, and it cannot keep to the project ` +
+    `(it reads a link wherever it leads); that takes cfc ${needed} or newer. ` +
+    'Clear the path to cfc in the settings to use the bundled one, or trust the workspace.',
   noFolder: 'Open a folder, or select a file, to tell the changed files of.',
   busy: 'Already generating an LLM context. Wait for it, or cancel it at its progress notification.',
   tooLarge: (estimated: string, limit: string) =>

@@ -427,6 +427,16 @@ describe.skipIf(!binary)('cancelling a real cfc', () => {
   });
 });
 
+// The tests below are skipped for a cfc that cannot keep to its project, which only a cfc CFC_TEST_BINARY names
+// may be. The bundled one has to say that it can: without this, a release that lost the feature, or a cfc that
+// does not answer, would skip them all and fail nothing.
+describe.skipIf(!binary || process.env.CFC_TEST_BINARY)('the bundled cfc', () => {
+  it('says that it can keep to its project', () => {
+    expect(featuresOf(binary ?? '')).toContain(Feature.KEEP_TO_PROJECT);
+    expect(keeps).toBe(true);
+  });
+});
+
 describe.skipIf(!keeps)('a real cfc that keeps to its project', () => {
   const kept = { keepToProject: true };
 
@@ -448,10 +458,6 @@ describe.skipIf(!keeps)('a real cfc that keeps to its project', () => {
     filters: DEFAULT_FILTERS,
     alwaysIgnore: [],
     ...more,
-  });
-
-  it('says that it can', async () => {
-    expect((await client().binary()).version.features).toContain(Feature.KEEP_TO_PROJECT);
   });
 
   it.skipIf(windows)(
@@ -577,6 +583,7 @@ describe.skipIf(!keeps)('a real cfc that keeps to its project', () => {
   });
 });
 
+/** What a cfc says it can do; nothing, if it does not say. */
 function featuresOf(executable: string): string[] {
   try {
     const said = JSON.parse(execFileSync(executable, ['version', '--json'], { encoding: 'utf8' })) as {

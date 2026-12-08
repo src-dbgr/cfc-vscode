@@ -201,11 +201,11 @@ describe('the numbers the texts name', () => {
     expect(readme).toContain(`With a \`cfc\` older than ${CHANGES_AND_BUDGET_VERSION} `);
     expect(readme).toContain(`(\`cfc --keep-to-project\`, with cfc ${KEEP_TO_PROJECT_VERSION} or newer)`);
     expect(readme).toContain(
-      `older than ${KEEP_TO_PROJECT_VERSION} a run in a workspace that is not trusted`,
+      `older than ${KEEP_TO_PROJECT_VERSION} is not run in a workspace that is not trusted`,
     );
-    expect(readme).toContain(`that is older than ${KEEP_TO_PROJECT_VERSION} cannot keep to its project`);
+    expect(readme).toContain(`that is older than ${KEEP_TO_PROJECT_VERSION} is not run there`);
     expect(text('capabilities.untrustedWorkspaces.description')).toContain(
-      `(cfc ${KEEP_TO_PROJECT_VERSION} or newer)`,
+      `With a cfc older than ${KEEP_TO_PROJECT_VERSION} they are refused there`,
     );
     // No other version of cfc is named: the one that is bundled is in cfc-binaries.json alone.
     const named = new Set(

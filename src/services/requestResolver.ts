@@ -31,18 +31,27 @@ export type RequestResolution =
   /** The selection belongs to several roots. */
   | { readonly kind: 'several_roots'; readonly roots: readonly string[] }
   /** The changed files were asked for, and the cfc in use cannot tell them. */
-  | { readonly kind: 'changes_unsupported' };
+  | { readonly kind: 'changes_unsupported' }
+  /** The workspace is not trusted, and the cfc in use cannot keep a run to its project: there is no run. */
+  | { readonly kind: 'cannot_keep_to_project' };
 
 /**
  * Turns what the user asks for into a request for the generator: the root is chosen (which looks
  * for the repository on disk), and what the settings say of every run is added: the layout, the
- * patterns that are always ignored, and the budget of tokens, for a cfc that keeps one.
+ * patterns that are always ignored, and the budget of tokens, for a cfc that keeps one. It is also
+ * the one place that decides whether a run keeps to its project, and whether there is a run at all
+ * where it has to and the cfc in use cannot.
  */
 export class ContextRequestResolver {
   constructor(private readonly scopes: ContextScopes = new ContextScopes()) {}
 
   async resolve(spec: ContextSpec, context: ResolutionContext): Promise<RequestResolution> {
     const { workspaceFolders, settings, capabilities } = context;
+    // In a workspace that is not trusted a run reads nothing outside of its root: a link in a repository somebody
+    // else made may lead anywhere (notes.txt -> ~/.aws/credentials). A cfc that cannot keep to its root is not run
+    // there at all, as the documentation of cfc asks: it would read such a link, and does not know the option.
+    const keepToProject = !context.trusted;
+    if (keepToProject && !capabilities.keepToProject) return { kind: 'cannot_keep_to_project' };
     if (spec.changes && !capabilities.changed) return { kind: 'changes_unsupported' };
     const resolution = spec.changes
       ? await this.scopes.ofRootOf(spec.items, workspaceFolders)
@@ -64,9 +73,7 @@ export class ContextRequestResolver {
             alwaysIgnore: settings.alwaysIgnore,
             changed: spec.changes,
             tokenBudget: capabilities.tokenBudget ? settings.tokenBudget : undefined,
-            // In a workspace that is not trusted a run reads nothing outside of its root, for a cfc that can keep to it:
-            // a link in a repository somebody else made may lead anywhere (notes.txt -> ~/.aws/credentials).
-            keepToProject: capabilities.keepToProject && !context.trusted ? true : undefined,
+            keepToProject: keepToProject || undefined,
           },
         };
       }
