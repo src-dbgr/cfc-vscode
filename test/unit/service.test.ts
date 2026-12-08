@@ -321,20 +321,22 @@ describe('copying a selection', () => {
 describe('a workspace that is not trusted', () => {
   const keeping = [...REQUIRED_FEATURES, 'changed', 'token_budget', 'keep_to_project'];
 
-  it('has cfc keep to the project, if the cfc in use can', async () => {
-    const { service, rendered, file } = setup({ trusted: false, features: keeping });
-    await service.copyToClipboard({ items: [file('README.md')] });
-    expect(rendered[0]?.request.keepToProject).toBe(true);
-  });
+  const older = [...REQUIRED_FEATURES, 'changed', 'token_budget'];
 
-  it('does not ask that of a cfc that cannot, and not in a workspace that is trusted', async () => {
-    const cannot = setup({ trusted: false });
-    await cannot.service.copyToClipboard({ items: [cannot.file('README.md')] });
-    expect(cannot.rendered[0]?.request.keepToProject).toBeUndefined();
+  it.each([
+    { trusted: false, features: keeping, keeps: true, name: 'not trusted, a cfc that can: asked to' },
+    { trusted: false, features: older, keeps: undefined, name: 'not trusted, a cfc that cannot: not told' },
+    { trusted: true, features: keeping, keeps: undefined, name: 'trusted, a cfc that can: not asked to' },
+    { trusted: true, features: older, keeps: undefined, name: 'trusted, a cfc that cannot: not told' },
+  ])('has cfc keep to the project or not ($name), whether it copies or saves', async (each) => {
+    const { service, rendered, saved, file, folder } = setup(each);
+    await service.copyToClipboard({ items: [file('README.md'), folder('src')] });
+    expect(rendered).toHaveLength(1);
+    expect(rendered[0]?.request.keepToProject).toBe(each.keeps);
 
-    const trusted = setup({ trusted: true, features: keeping });
-    await trusted.service.copyToClipboard({ items: [trusted.file('README.md')] });
-    expect(trusted.rendered[0]?.request.keepToProject).toBeUndefined();
+    await service.saveToFile({ items: [folder('src')] }, path.join(temporaryDirectory(), 'context.txt'));
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.request.keepToProject).toBe(each.keeps);
   });
 });
 

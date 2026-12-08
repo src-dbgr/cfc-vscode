@@ -320,6 +320,21 @@ describe('the run before a file is replaced', () => {
   });
 });
 
+describe('a request that keeps to the project', () => {
+  it('has every run it is made of keep to it: the estimate, the document, and both runs of a save', async () => {
+    const keeping: ContextRequest = { ...selection, keepToProject: true };
+    const client = new FakeClient();
+    const generator = new ContextGenerator(client);
+    const file = path.join(temporaryDirectory(), 'context.txt');
+    fs.writeFileSync(file, 'the document of an earlier run');
+    await generator.estimate(keeping);
+    await generator.render(keeping, undefined);
+    await generator.save(keeping, file);
+    expect(client.commands.map((command) => command.name)).toEqual(['plan', 'concat', 'concat', 'concat']);
+    for (const command of client.commands) expect(command.options.keepToProject).toBe(true);
+  });
+});
+
 describe('an estimate', () => {
   it('is the estimate of the plan of that run, which keeps no file', async () => {
     const client = new FakeClient(concatResult(), planResult({ files: [entry('a.rs')] }));

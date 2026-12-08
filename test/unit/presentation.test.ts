@@ -111,6 +111,15 @@ describe('the summary of a run', () => {
     expect(summary).toMatch(/Deleted 1: guide\.md\.$/);
   });
 
+  it('names what a run that keeps to its project left aside, and why', () => {
+    expect(Presentation.summary(concat('keep-concat.json'))).toBe(
+      '6 files · 4.75 KiB. Skipped 5: context.txt (link out of the project), logo.png (binary), +3 more.',
+    );
+    expect(Presentation.summary(concat('keep-concat-vcs.json'))).toMatch(
+      /^2 files · \d+ B\. Skipped 1: HEAD \(repository data\)\.$/,
+    );
+  });
+
   it('passes on what cfc warned of', () => {
     expect(Presentation.summary(concat('concat-warning.json'))).toContain(
       'Left out, as it is the output file: /work/project/context.txt.',
