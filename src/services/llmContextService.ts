@@ -186,6 +186,9 @@ export class LlmContextService {
           case 'changes_unsupported':
             notifier.changesUnsupported(binary.version.version);
             return undefined;
+          case 'cannot_keep_to_project':
+            notifier.untrustedUnsupported(binary.version.version);
+            return undefined;
           case 'resolved': {
             const note: ResultNote = {
               changes: spec.changes,

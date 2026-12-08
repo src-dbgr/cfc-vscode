@@ -29,12 +29,13 @@ All notable changes to CFC LLM Context for VS Code are documented here. The form
 - Workspace Trust: in a workspace that is not trusted the two commands on changed files are
   disabled (git would run the filters the repository configures), and the workspace cannot switch
   off the ignore files. A workspace can never set the path to `cfc`.
-- In a workspace that is not trusted every run keeps to its project (cfc 0.9.0 or newer): a
-  symbolic link that leads out of the folder, a named pipe and the data of `.git` are not read, and
-  the notification names each as skipped, with the reason; a document is not saved through such a
-  link; only the ignore files of the repository apply. A `cfc` of your own that is older cannot do
-  that and is not asked to: with it links are followed there as well. A trusted workspace is read
-  as before.
+- In a workspace that is not trusted every run keeps to its project (cfc 0.9.0 or newer): only
+  regular files inside the folder are embedded; a symbolic link that leads out of it, a named pipe
+  and the data of `.git` are not read, and the notification names each as skipped, with the reason;
+  a document is not saved through such a link; only the ignore files of the repository apply, those
+  above the folder included. A `cfc` of your own that is older cannot do that and is not run there:
+  copying and saving say so, and nothing is copied or written. A trusted workspace is read as
+  before.
 - Settings under `cfcLlmContext.*`: format, directory tree, `.gitignore`, patterns that are always
   ignored, token budget, diff, the largest clipboard document, and the path to a `cfc` of your own
   (0.7.0 or newer; one without the changed files or the token budget is told as that).
