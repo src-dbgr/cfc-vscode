@@ -6,12 +6,16 @@
 #                                                       after cfc 0.6.0, from a cfc that has them
 #   test/fixtures/capture.sh --changes path/to/cfc  only the fixtures of the changed files and of
 #                                                       the budget of tokens (cfc 0.8.0); needs git
+#   test/fixtures/capture.sh --keep path/to/cfc     only the fixtures of a run that keeps to its
+#                                                       project (cfc 0.9.0); needs symbolic links
+#                                                       and mkfifo, so not Windows
 #
 # The fixtures of the first form are those of cfc 0.6.0 and stay that: the first version of the
 # schema, and the version.json of a cfc the extension refuses as too old. The second form adds what a
 # later cfc writes on top (directories in the list of files, the skip reason "ignored") and touches
 # none of the others; so does the third
-# (the changes git tells, the files that fit a budget, and the failures of the two).
+# (the changes git tells, the files that fit a budget, and the failures of the two), and the fourth
+# (what a run that keeps to its project leaves aside, and what it refuses).
 #
 # Every file is what cfc wrote, byte for byte, with one substitution: the temporary directory the
 # sample project lived in is replaced by /work, so that the fixtures do not depend on the machine.
@@ -22,6 +26,8 @@ NEXT=false
 CHANGES=false
 if [ "${1:-}" = "--next" ]; then NEXT=true; shift; fi
 if [ "${1:-}" = "--changes" ]; then CHANGES=true; shift; fi
+KEEP=false
+if [ "${1:-}" = "--keep" ]; then KEEP=true; shift; fi
 CFC="${1:-cfc}"
 OUT="$(cd "$(dirname "$0")/cfc" && pwd)"
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
@@ -96,6 +102,32 @@ if $CHANGES; then
   save changed-concat.json 1 "$CFC" concat "$P" --json --changed --diff --tokens "${T[@]}"
   save changed-plan.json 1 "$CFC" plan "$P" --json --changed --since main
   save error-invalid-revision.json 1 "$CFC" concat "$P" --json --changed --since no-such-branch
+  exit 0
+fi
+
+if $KEEP; then
+  "$CFC" version --json | grep -q '"keep_to_project"' || { echo "$CFC lacks the feature keep_to_project" >&2; exit 1; }
+  K=(--keep-to-project)
+  # What a project somebody else made may hold: links that lead out of it (to a file, to a directory, and one
+  # in the place of a document of an earlier run), a link that stays inside, a pipe, and the data of a repository.
+  mkdir -p "$WORK/elsewhere" "$P/.git"
+  printf 'not of the project\n' > "$WORK/elsewhere/secret.txt"
+  printf 'ref: refs/heads/main\n' > "$P/.git/HEAD"
+  ln -s ../elsewhere/secret.txt "$P/notes.txt"
+  ln -s ../elsewhere "$P/shared"
+  ln -s ../elsewhere/context.txt "$P/context.txt"
+  ln -s src/main.rs "$P/inside.rs"
+  mkfifo "$P/pipe"
+  save keep-version.json 1 "$CFC" version --json
+  save keep-concat.json 1 "$CFC" concat "$P" --json "${K[@]}" "${T[@]}"
+  save keep-plan.json 1 "$CFC" plan "$P" --json "${K[@]}"
+  # Named, the data of a repository is left aside and the run goes on; a link out of the project and a pipe end it.
+  save keep-concat-vcs.json 1 bash -c 'printf ".git/HEAD\0src\0" | "$0" concat "$1" --json --keep-to-project --no-tree --files-from - --null --timestamp 2026-01-01T00:00:00Z' "$CFC" "$P"
+  save error-keep-link.json 1 bash -c 'printf "notes.txt\0" | "$0" concat "$1" --json --keep-to-project --files-from - --null' "$CFC" "$P"
+  save error-keep-special-file.json 1 bash -c 'printf "pipe\0" | "$0" concat "$1" --json --keep-to-project --files-from - --null' "$CFC" "$P"
+  # The document is not written through a link of the project that leads out of it.
+  save error-keep-output.json 1 "$CFC" concat "$P" --json "${K[@]}" -o "$P/context.txt"
+  [ ! -e "$WORK/elsewhere/context.txt" ] || { echo "the document was written through the link" >&2; exit 1; }
   exit 0
 fi
 

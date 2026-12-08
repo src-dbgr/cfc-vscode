@@ -145,9 +145,22 @@ describe('the arguments of cfc', () => {
       '--',
       '/work/project',
     ]);
-    expect(argumentsOf({ name: 'plan', options: { ...options, keepToProject: false } }).args).not.toContain(
-      '--keep-to-project',
-    );
+    // A run is asked as its plan is: the plan is then the plan of that run.
+    const concat = (keepToProject: boolean | undefined) =>
+      argumentsOf({
+        name: 'concat',
+        options: { ...options, keepToProject },
+        destination: { kind: 'to_file', file: '/work/context.txt' },
+        countTokens: false,
+      }).args;
+    expect(concat(true)).toContain('--keep-to-project');
+    expect(concat(true).indexOf('--keep-to-project')).toBeLessThan(concat(true).indexOf('--'));
+    for (const no of [false, undefined]) {
+      expect(argumentsOf({ name: 'plan', options: { ...options, keepToProject: no } }).args).not.toContain(
+        '--keep-to-project',
+      );
+      expect(concat(no)).not.toContain('--keep-to-project');
+    }
   });
 
   it('keeps a root that begins with a dash behind --', () => {

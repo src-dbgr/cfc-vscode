@@ -111,6 +111,15 @@ describe('the summary of a run', () => {
     expect(summary).toMatch(/Deleted 1: guide\.md\.$/);
   });
 
+  it('names what a run that keeps to its project left aside, and why', () => {
+    expect(Presentation.summary(concat('keep-concat.json'))).toBe(
+      '6 files · 4.75 KiB. Skipped 5: context.txt (link out of the project), logo.png (binary), +3 more.',
+    );
+    expect(Presentation.summary(concat('keep-concat-vcs.json'))).toMatch(
+      /^2 files · \d+ B\. Skipped 1: HEAD \(repository data\)\.$/,
+    );
+  });
+
   it('passes on what cfc warned of', () => {
     expect(Presentation.summary(concat('concat-warning.json'))).toContain(
       'Left out, as it is the output file: /work/project/context.txt.',
@@ -141,6 +150,35 @@ describe('every value of cfc has a wording', () => {
       );
       expect(text, kind).toMatch(/^[^:]{8,}: .*What cfc said\./);
     }
+  });
+
+  it('says of a file cfc refuses whether it was to be read or to be written', () => {
+    const failed = (name: string, file: string) => {
+      const output = parseOutput(
+        {
+          name: 'concat',
+          options: { root: '/work/project', filters: DEFAULT_FILTERS, treeOfSelection: false },
+          destination: { kind: 'to_file', file },
+          countTokens: true,
+        },
+        fixture(name),
+      );
+      if (output.ok) throw new Error(name);
+      return Presentation.failure(new CfcFailedError(output.error, 2));
+    };
+    // The same kind of failure (outside_project): the document through a link, and a link of the selection.
+    expect(failed('error-keep-output.json', '/work/project/context.txt')).toBe(
+      'The document was not written: The output file leads out of the project, and the run keeps to its project (--keep-to-project): /work/project/context.txt',
+    );
+    expect(failed('error-keep-link.json', '/work/context.txt')).toBe(
+      'The selection cannot be embedded: Outside the project: /work/project/notes.txt',
+    );
+    expect(failed('error-keep-special-file.json', '/work/context.txt')).toMatch(
+      /^The selection cannot be embedded: Not a file: /,
+    );
+    expect(failed('error-write.json', '/work/no-such-directory/context.txt')).toMatch(
+      /^The document was not written: Cannot write /,
+    );
   });
 
   it('says a limit and a budget in its own words', () => {

@@ -321,20 +321,58 @@ describe('copying a selection', () => {
 describe('a workspace that is not trusted', () => {
   const keeping = [...REQUIRED_FEATURES, 'changed', 'token_budget', 'keep_to_project'];
 
-  it('has cfc keep to the project, if the cfc in use can', async () => {
-    const { service, rendered, file } = setup({ trusted: false, features: keeping });
-    await service.copyToClipboard({ items: [file('README.md')] });
-    expect(rendered[0]?.request.keepToProject).toBe(true);
+  const older = [...REQUIRED_FEATURES, 'changed', 'token_budget'];
+
+  it.each([
+    { trusted: false, features: keeping, keeps: true, name: 'not trusted, a cfc that can: asked to' },
+    { trusted: true, features: keeping, keeps: undefined, name: 'trusted, a cfc that can: not asked to' },
+    { trusted: true, features: older, keeps: undefined, name: 'trusted, a cfc that cannot: not told' },
+  ])('has cfc keep to the project or not ($name), whether it copies or saves', async (each) => {
+    const { service, rendered, saved, shown, file, folder } = setup(each);
+    await service.copyToClipboard({ items: [file('README.md'), folder('src')] });
+    expect(rendered).toHaveLength(1);
+    expect(rendered[0]?.request.keepToProject).toBe(each.keeps);
+
+    await service.saveToFile({ items: [folder('src')] }, path.join(temporaryDirectory(), 'context.txt'));
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.request.keepToProject).toBe(each.keeps);
+    expect(shown.map((message) => message.severity)).toEqual(['info', 'info']);
   });
 
-  it('does not ask that of a cfc that cannot, and not in a workspace that is trusted', async () => {
-    const cannot = setup({ trusted: false });
-    await cannot.service.copyToClipboard({ items: [cannot.file('README.md')] });
-    expect(cannot.rendered[0]?.request.keepToProject).toBeUndefined();
+  it('does not run a cfc that cannot keep to the project: nothing is copied or written, and the user is told what to do', async () => {
+    const { service, rendered, saved, clipboard, shown, opened, file, folder } = setup({
+      trusted: false,
+      features: older,
+      version: '0.8.0',
+      estimate: () => Promise.reject(new Error('no plan is made either')),
+    });
+    await service.copyToClipboard({ items: [file('README.md'), folder('src')] });
+    await service.saveToFile({ items: [folder('src')] }, path.join(temporaryDirectory(), 'context.txt'));
+    expect(rendered).toEqual([]);
+    expect(saved).toEqual([]);
+    expect(clipboard).toEqual([]);
+    const text =
+      'Not available in a workspace that is not trusted with this cfc: the cfc in use is 0.8.0, and it cannot keep to the project ' +
+      '(it reads a link wherever it leads); that takes cfc 0.9.0 or newer. ' +
+      'Clear the path to cfc in the settings to use the bundled one, or trust the workspace.';
+    expect(shown.map((message) => [message.severity, message.text])).toEqual([
+      ['warning', text],
+      ['warning', text],
+    ]);
+    expect(shown[0]?.actions.map((action) => action.title)).toEqual([
+      'Open Settings',
+      'Manage Workspace Trust',
+    ]);
+    await shown[0]?.actions[0]?.run();
+    expect(opened).toEqual([Setting.CFC_PATH]);
+  });
 
-    const trusted = setup({ trusted: true, features: keeping });
-    await trusted.service.copyToClipboard({ items: [trusted.file('README.md')] });
-    expect(trusted.rendered[0]?.request.keepToProject).toBeUndefined();
+  it('refuses such a cfc before it looks at the selection: also where nothing is selected', async () => {
+    const { service, shown } = setup({ trusted: false, features: older });
+    await service.copyToClipboard({ items: [] });
+    expect(shown.map((message) => message.text)).toEqual([
+      expect.stringMatching(/^Not available in a workspace that is not trusted with this cfc: /),
+    ]);
   });
 });
 
@@ -468,7 +506,10 @@ describe('copying the changed files', () => {
   });
 
   it('still copies a selection in a workspace that is not trusted', async () => {
-    const { service, clipboard, file } = setup({ trusted: false });
+    const { service, clipboard, file } = setup({
+      trusted: false,
+      features: [...REQUIRED_FEATURES, 'changed', 'token_budget', 'keep_to_project'],
+    });
     await service.copyToClipboard({ items: [file('README.md')] });
     expect(clipboard).toEqual(['the document']);
   });

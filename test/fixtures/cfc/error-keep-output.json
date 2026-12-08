@@ -1,0 +1,1 @@
+{"schema_version":1,"error":{"kind":"outside_project","message":"The output file leads out of the project, and the run keeps to its project (--keep-to-project): /work/project/context.txt","path":"/work/project/context.txt"}}
