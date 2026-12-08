@@ -1,10 +1,9 @@
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { Command } from '../../src/ids';
-import { folderUri, fromExplorer, record, uri, type Recorder } from './support';
+import { folderUri, fromExplorer, record, temporaryDirectory, uri, type Recorder } from './support';
 
 describe('the extension in a workspace of two folders', () => {
   let recorder: Recorder;
@@ -29,7 +28,7 @@ describe('the extension in a workspace of two folders', () => {
   });
 
   it('writes no file for such a selection', async () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cfc-vscode-save-'));
+    const directory = temporaryDirectory();
     recorder.saveTarget = path.join(directory, 'context.txt');
     await fromExplorer(Command.SAVE_AS, uri(frontend, 'README.md'), uri(backend, 'src'));
     assert.deepEqual(fs.readdirSync(directory), []);

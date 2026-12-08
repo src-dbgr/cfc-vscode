@@ -6,6 +6,7 @@ import { SETTINGS_SECTION, settingId, type SettingName } from '../ids';
 import type { MessageAction, Messages, Severity, UserPrompts } from '../notification/ports';
 import type { Clipboard, ProgressReporter, ProgressRunner, Workspace } from '../services/ports';
 import { settingsFrom, type CfcSettings, type SettingsSource } from '../settings/settings';
+import * as Presentation from '../presentation/presentation';
 import { Texts } from '../texts';
 
 /*
@@ -36,9 +37,7 @@ export class VscodeMessages implements Messages {
       try {
         await actions.find((action) => action.title === chosen)?.run();
       } catch (error) {
-        void vscode.window.showErrorMessage(
-          `${Texts.failure.unexpected}: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        void vscode.window.showErrorMessage(Presentation.unexpected(error));
       }
     });
   }
@@ -79,7 +78,7 @@ export class VscodePrompts implements UserPrompts {
 
   openFile(file: string): void {
     void vscode.window.showTextDocument(this.uriOf(file)).then(undefined, (error: unknown) => {
-      void vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
+      void vscode.window.showErrorMessage(Presentation.unexpected(error));
     });
   }
 

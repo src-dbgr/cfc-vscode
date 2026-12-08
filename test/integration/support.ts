@@ -1,4 +1,7 @@
 import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ExtensionInternals } from '../../src/extension';
 import { EXTENSION_ID } from '../../src/ids';
@@ -74,6 +77,19 @@ export async function record(): Promise<Recorder> {
   };
   return recorder;
 }
+
+const temporary: string[] = [];
+
+/** A directory outside of the workspace for a test to write to; removed when the tests are over. */
+export function temporaryDirectory(): string {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cfc-vscode-save-'));
+  temporary.push(directory);
+  return directory;
+}
+
+after(() => {
+  for (const directory of temporary.splice(0)) fs.rmSync(directory, { recursive: true, force: true });
+});
 
 export function folderUri(index = 0): vscode.Uri {
   const folder = vscode.workspace.workspaceFolders?.[index];

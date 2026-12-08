@@ -19,10 +19,17 @@ export interface ResultNote {
  * of a message asks the editor for goes through {@link UserPrompts}.
  */
 export class CfcNotifier {
+  private readonly messages: Messages;
+
   constructor(
-    private readonly messages: Messages,
+    messages: Messages,
     private readonly prompts: UserPrompts,
-  ) {}
+  ) {
+    // The one way a message leaves the notifier: as plain text, whatever a file name or a message of cfc holds.
+    this.messages = {
+      show: (severity, text, actions) => messages.show(severity, Presentation.plain(text), actions),
+    };
+  }
 
   copied(result: ConcatResult, note: ResultNote = {}): void {
     const summary = this.summary(result, note);
@@ -154,8 +161,7 @@ export class CfcNotifier {
 
   /** Something went wrong that is no failure of cfc: a defect of the extension, said rather than swallowed. */
   unexpected(error: unknown): void {
-    const detail = error instanceof Error ? error.message : String(error);
-    this.messages.show('error', `${Texts.failure.unexpected}: ${detail}`);
+    this.messages.show('error', Presentation.unexpected(error));
   }
 
   private summary(result: ConcatResult, note: ResultNote): string {

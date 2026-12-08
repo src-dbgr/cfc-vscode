@@ -1,10 +1,17 @@
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { Command, SETTINGS_SECTION, Setting, type SettingName } from '../../src/ids';
-import { extension, folderUri, fromExplorer, record, uri, type Recorder } from './support';
+import {
+  extension,
+  folderUri,
+  fromExplorer,
+  record,
+  temporaryDirectory,
+  uri,
+  type Recorder,
+} from './support';
 
 describe('the extension in a folder', () => {
   let recorder: Recorder;
@@ -113,6 +120,25 @@ describe('the extension in a folder', () => {
       assert.match(recorder.message.text, /1 file left out to fit 150 tokens\./);
     });
 
+    it('shows a file name that is written like a link as text, not as a link that runs a command', async function () {
+      // A colon is no part of a file name on Windows.
+      if (process.platform === 'win32') this.skip();
+      const name = '[click me](command:workbench.action.quit).bin';
+      fs.writeFileSync(path.join(root.fsPath, name), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]));
+      try {
+        await fromExplorer(Command.COPY, uri(root, 'README.md'), uri(root, name));
+      } finally {
+        fs.rmSync(path.join(root.fsPath, name));
+      }
+      const { text } = recorder.message;
+      assert.match(text, /Skipped 1: \[click me\]/);
+      // What VS Code makes a link of in a notification (its own pattern).
+      assert.doesNotMatch(
+        text,
+        /\[([^\]]+)\]\(((?:https?:\/\/|command:|file:)[^)\s]+)(?: (["'])(.+?)(\3))?\)/i,
+      );
+    });
+
     it('offers to save a document that is too large for the clipboard, and saves it', async () => {
       await set(Setting.MAX_CLIPBOARD_SIZE, '64', forUser);
       await fromExplorer(Command.COPY, uri(root, 'src'));
@@ -124,7 +150,7 @@ describe('the extension in a folder', () => {
         ['Save instead…', 'Open Settings'],
       );
 
-      const target = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cfc-vscode-save-')), 'instead.txt');
+      const target = path.join(temporaryDirectory(), 'instead.txt');
       recorder.reset();
       recorder.saveTarget = target;
       await tooLarge.actions[0]?.run();
@@ -133,7 +159,7 @@ describe('the extension in a folder', () => {
     });
 
     it('saves a selection to the file the dialog names, and nothing when the dialog is closed', async () => {
-      const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cfc-vscode-save-'));
+      const directory = temporaryDirectory();
       await fromExplorer(Command.SAVE_AS, uri(root, 'src'));
       assert.deepEqual(recorder.shown, []);
       assert.deepEqual(fs.readdirSync(directory), []);
