@@ -238,8 +238,23 @@ with a button to the setting.
 where there is one and the universal one everywhere else (it has no rule that gives Windows on arm64 the x64 package, which is why there is a package for `win32-arm64` that holds the x64 binary). There the extension says that this package holds no `cfc` for the
 platform, with the button to `cfcLlmContext.cfcPath`.
 
-Which target `vscode:prepublish` builds for, and when it builds nothing, is in
-[publishing.md](publishing.md#what-the-build-refuses).
+### What the build refuses
+
+`vsce` runs `vscode:prepublish` before it collects the files of a package, and does not tell that
+script which platform it packages. The script (`scripts/prepublish.mjs`, the rules are in
+`scripts/lib/vsce-target.mjs` and have tests) puts the `cfc` of exactly one target into `bin/`, and
+does nothing where it is not certain which:
+
+- **`vsce publish` without `--packagePath`** would build and upload in one step, a package nobody
+  has looked at. The script refuses to build for it. (With `--packagePath` vsce does not run the
+  script at all.)
+- **Several targets at once** (`vsce package --target a b`): `vsce` would run the script once and
+  make every package of that one `bin/`. Refused; `npm run package` builds them one by one.
+- **A target that is not known**: `npm run package` names it in `CFC_VSCE_TARGET`; for a `vsce`
+  that was called by hand it is read from its command line, which is possible on macOS and Linux.
+  Where neither is to be had, and where the two say different things, nothing is packaged.
+- **The universal package** is built only when that is said (`npm run package -- --target
+universal`): a `vsce package` without a target is taken for a target that was forgotten.
 
 ## Building and testing
 

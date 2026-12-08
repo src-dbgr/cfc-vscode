@@ -75,15 +75,19 @@ This only builds packages; nothing is published. A package holds only what `.vsc
 repository is left out unless it is named there. The README is also the page of the extension on
 the Marketplace, so its links are absolute.
 
-Releases are made by the maintainer, from a tag: see [`docs/publishing.md`](docs/publishing.md).
-Please do not change the version of `package.json` or push a tag in a pull request.
+Releases are built and published by CI from a version tag. Please do not change the version of
+`package.json` in a pull request.
 
 ## The bundled `cfc`
 
 The version of `cfc` that is bundled, and the checksum of each archive, are in
 [`cfc-binaries.json`](cfc-binaries.json) and nowhere else. To bundle another release, change the
-version and every checksum there; the build, the extension and the tests read the rest from it
-(`docs/publishing.md`, "Bundling another `cfc`").
+version and every checksum there (from `SHA256SUMS` of the release), and nothing else; the build,
+the extension and the tests read the rest from it. `npm run check` then runs the tests against that
+`cfc`; if the release changed a license text, the build says so (see
+[`licenses/README.md`](licenses/README.md)). If the new `cfc` can do something the extension is to
+use, that is a change of the code: a name in `src/client/model/capabilities.ts`, an option in
+`src/client/args/arguments.ts`.
 
 ## Commits
 
