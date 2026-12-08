@@ -43,6 +43,9 @@ export const MINIMUM_VERSION = '0.7.0';
 /** The cfc that first has `changed` and `token_budget`. Named in messages; the features decide. */
 export const CHANGES_AND_BUDGET_VERSION = '0.8.0';
 
+/** The cfc that first has `keep_to_project`. Named in the texts; the feature decides. */
+export const KEEP_TO_PROJECT_VERSION = '0.9.0';
+
 export class CfcCapabilities {
   readonly features: ReadonlySet<string>;
 
@@ -72,11 +75,12 @@ export class CfcCapabilities {
   }
 
   /**
-   * `--keep-to-project`: a run reads nothing outside of its root, also not through a symbolic link
-   * that leads out of it. Without it cfc reads a link to a file wherever it leads.
-   *
-   * No released cfc has it yet: the name of the feature and of the option are those the option is
-   * being built under, and are confirmed when it is released.
+   * `--keep-to-project`: a run reads nothing but regular files inside of its root. A symbolic link
+   * that leads out of it, what is no file (a pipe, a device) and the data of a repository are left
+   * aside and reported (`link_out_of_project`, `special_file`, `vcs_metadata`); named, the first two
+   * fail the run. The ignore rules are those of the files of the repository, not those of the user,
+   * and the document is not written through a link of the root that leads out of it. Without it cfc
+   * reads a link to a file wherever it leads, and does not know the option.
    */
   get keepToProject(): boolean {
     return this.features.has(Feature.KEEP_TO_PROJECT);

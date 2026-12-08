@@ -1,0 +1,1 @@
+{"schema_version":1,"command":"version","version":"0.9.0","commands":["concat","plan","tokens","version"],"formats":["plain","markdown","xml"],"token_encodings":["cl100k_base"],"features":["files_from","progress","include_document","directories_in_files","tree_selection","ignore_files_above","changed","token_budget","keep_to_project"]}

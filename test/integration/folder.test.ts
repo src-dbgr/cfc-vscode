@@ -120,6 +120,26 @@ describe('the extension in a folder', () => {
       assert.match(recorder.message.text, /1 file left out to fit 150 tokens\./);
     });
 
+    it('reads a link wherever it leads: the workspace is trusted, and cfc is not asked to keep to it', async function () {
+      const elsewhere = path.join(temporaryDirectory(), 'notes.txt');
+      fs.writeFileSync(elsewhere, 'not of the project\n');
+      const linked = path.join(root.fsPath, 'linked');
+      fs.mkdirSync(linked);
+      try {
+        try {
+          fs.symlinkSync(elsewhere, path.join(linked, 'notes.txt'));
+        } catch {
+          // On Windows a link takes a right a test run need not have.
+          this.skip();
+        }
+        await fromExplorer(Command.COPY, uri(root, 'linked'));
+      } finally {
+        fs.rmSync(linked, { recursive: true, force: true });
+      }
+      assert.match(recorder.document, /not of the project/);
+      assert.match(recorder.message.text, /^LLM context copied: 1 file /);
+    });
+
     it('shows a file name that is written like a link as text, not as a link that runs a command', async function () {
       // A colon is no part of a file name on Windows.
       if (process.platform === 'win32') this.skip();
