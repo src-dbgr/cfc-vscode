@@ -1,0 +1,28 @@
+name: Feature request
+description: Something the extension should do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The extension runs `cfc` and implements none of its logic. A wish about which files are
+        taken or what a document looks like belongs to
+        [cfc](https://github.com/src-dbgr/context-file-concat/issues).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation, and what stands in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should the extension do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What you do instead today, or other ways you thought of.

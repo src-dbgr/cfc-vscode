@@ -1,0 +1,73 @@
+name: Bug report
+description: Something the extension does wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. A vulnerability is not reported here but
+        [in private](https://github.com/src-dbgr/cfc-vscode/security/advisories/new).
+        Please leave out the content of files you would not publish.
+  - type: input
+    id: extension-version
+    attributes:
+      label: Extension version
+      description: In the Extensions view, on the page of CFC LLM Context.
+      placeholder: 1.2.3
+    validations:
+      required: true
+  - type: input
+    id: vscode-version
+    attributes:
+      label: VS Code version
+      description: 'Help > About (macOS: Code > About Visual Studio Code), or `code --version`. Name the product if it is not VS Code itself.'
+      placeholder: 1.101.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: System, version and architecture. For a remote window (SSH, a container, WSL), the machine the workspace is on as well.
+      placeholder: macOS 15.5, Apple silicon
+    validations:
+      required: true
+  - type: dropdown
+    id: trust
+    attributes:
+      label: Workspace trust
+      options:
+        - Trusted
+        - Not trusted (Restricted Mode)
+        - I do not know
+    validations:
+      required: true
+  - type: input
+    id: cfc
+    attributes:
+      label: cfc
+      description: The bundled one, or the output of `cfc version` if `cfcLlmContext.cfcPath` is set.
+      placeholder: bundled
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What was selected, which command, and the settings of `cfcLlmContext.*` that are not the defaults.
+      placeholder: |
+        1. Select the folder `src` in the Explorer
+        2. Copy as LLM Context
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead, with the text of the notification or the message.
+    validations:
+      required: true
