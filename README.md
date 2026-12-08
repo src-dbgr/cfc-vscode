@@ -200,7 +200,7 @@ document holds the files you selected as they are.
 - [`docs/architecture.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/docs/architecture.md):
   the layers and the decisions behind them, and how to build and test.
 - [`docs/publishing.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/docs/publishing.md):
-  the accounts, the tokens, and how a release is made.
+  the accounts, and how a tag publishes a release.
 - [`CHANGELOG.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/CHANGELOG.md)
 - [`docs/cli.md` of cfc](https://github.com/src-dbgr/context-file-concat/blob/main/docs/cli.md):
   the interface the extension talks to.

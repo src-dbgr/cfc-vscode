@@ -1,15 +1,19 @@
 # Publishing
 
-What has to be done once, by a person with the accounts, and what a release is after that. Nothing
-in this repository publishes: there is no workflow that does, `npm run package` only builds, and
-the build refuses to run under `vsce publish` (see [What the build refuses](#what-the-build-refuses)).
-Nothing secret is ever in this repository: the two tokens live in a password manager and, for the
-minute a release takes, in two environment variables of one shell.
+What has to be done once, by a person with the accounts, and what a release is after that. A
+release is published by a tag: `.github/workflows/release.yml` checks, packages and publishes the
+version a tag `v<version>` names, to the Visual Studio Marketplace and as a GitHub release. Nothing
+else publishes: `npm run package` only builds, and the build refuses to run under `vsce publish`
+(see [What the build refuses](#what-the-build-refuses)).
 
-| Variable   | What it holds                             | Read by |
-| ---------- | ----------------------------------------- | ------- |
-| `VSCE_PAT` | a token for the Visual Studio Marketplace | `vsce`  |
-| `OVSX_PAT` | a token for the Open VSX Registry         | `ovsx`  |
+Nothing secret is ever in this repository, and the Marketplace needs no token at all: it trusts the
+workflow itself (Trusted Publishing, see [below](#2-the-publisher-on-the-visual-studio-marketplace-once)).
+Open VSX is still published by hand, with one token that lives in a password manager and, for the
+minute it takes, in an environment variable of one shell:
+
+| Variable   | What it holds                     | Read by |
+| ---------- | --------------------------------- | ------- |
+| `OVSX_PAT` | a token for the Open VSX Registry | `ovsx`  |
 
 ## 1. The repository (once)
 
@@ -29,21 +33,17 @@ there).
 1. Sign in at <https://marketplace.visualstudio.com/manage> with a Microsoft account and create a
    publisher. Its **ID** is what `publisher` in `package.json` has to be; it cannot be changed
    later, and the identifier of the extension is `<publisher>.cfc-llm-context` for good.
-2. `package.json` says `"publisher": "src-dbgr"`. **That is a placeholder until the publisher
-   exists.** If the ID you get is another one, change it there and in `EXTENSION_ID` of
-   `src/ids.ts` (a test holds the two to each other), and in the badge and links you add to the
-   README.
-3. The token: in Azure DevOps (<https://dev.azure.com>, the same Microsoft account; an
-   organization is created on the way if there is none), **User settings | Personal access
-   tokens | New token**, with **Organization: All accessible organizations** and the scope
-   **Marketplace: Manage** (under "Show all scopes"). It is shown once. A token has an end date:
-   choose it, note it, and make a new one before a release that comes after it.
-
-Check the token without publishing anything:
-
-```sh
-VSCE_PAT=… npx vsce verify-pat <publisher>
-```
+2. `package.json` says `"publisher": "src-dbgr"`. If the ID were ever another one, it would have
+   to change there and in `EXTENSION_ID` of `src/ids.ts` (a test holds the two to each other), and
+   in the badge and links of the README.
+3. **Trusted Publishing** instead of a token: on the page of the publisher, add a policy for GitHub
+   Actions with the owner `src-dbgr`, the repository `cfc-vscode` and the workflow `release.yml`,
+   and no environment. From then on a run of that workflow, and nothing else, may publish for the
+   publisher: the job asks GitHub for an OIDC token that says which repository and workflow it is,
+   and `vsce publish --oidc` exchanges it at the Marketplace for a credential that ends with the
+   run. There is no personal access token to create, to store or to renew. The policy names the
+   file: a workflow that is renamed, or a publishing job that moves into another file, is refused
+   until the policy says so too.
 
 ## 3. The namespace on Open VSX (once)
 
@@ -68,48 +68,53 @@ from the Marketplace.
 
 ## 4. A release
 
-1. **The version and the changelog.** In `CHANGELOG.md`, rename `## [Unreleased]` to
+1. **The version and the changelog**, on a branch. In `CHANGELOG.md`, rename `## [Unreleased]` to
    `## [<version>] - <date>` and put an empty `## [Unreleased]` above it. `package.json` has the
-   version (`npm version <version> --no-git-tag-version` also updates the lock file). Commit.
-2. **Check and build**, from a clean checkout of that commit:
+   version (`npm version <version> --no-git-tag-version` also updates the lock file). Commit, and
+   merge into `main` once the build of the pull request is green. Whether a tag would be accepted
+   can be asked beforehand; it prints the notes of the release, or says what is missing:
 
    ```sh
-   git status --short        # nothing
-   npm ci
-   npm run check             # typecheck, lint, unit tests, integration tests in VS Code
-   npm run package           # dist/vsix/: one package per platform, and the universal one
+   node scripts/release-notes.mjs v<version>
    ```
 
-   Every `cfc` archive is verified against the SHA-256 of `cfc-binaries.json` on the way; a
-   package of a platform holds `extension/bin/cfc` (or `cfc.exe`) with the executable bit, the
-   universal one holds no `bin/`:
+2. **Try one**, in a VS Code that is not the one you work in: **Extensions: Install from VSIX…**
+   with the package of your platform, from the artifact `vsix` of the build of that commit on
+   `main`, or built here (`npm ci && npm run package`, into `dist/vsix/`). Copy a selection, save
+   one, cancel a long run, copy the changed files. On Windows, cancel a save and look for a file
+   left beside the target: that way of ending `cfc` runs nowhere but there.
+3. **Tag** the commit on `main`, and push the tag:
 
    ```sh
-   for f in dist/vsix/*.vsix; do echo "$f"; unzip -Z "$f" | grep -E 'bin/|extension\.js'; done
+   git tag v<version> && git push origin v<version>
    ```
 
-3. **Try one**, in a VS Code that is not the one you work in: **Extensions: Install from VSIX…**
-   with the package of your platform. Copy a selection, save one, cancel a long run, copy the
-   changed files. On Windows, cancel a save and look for a file left beside the target: that way
-   of ending `cfc` runs nowhere but there.
-4. **Tag**: `git tag v<version> && git push origin main v<version>`.
-5. **Publish the files that were built and tried**, all of one version, to both registries:
+   That starts `release.yml`, and each of its steps runs only when the one before it succeeded:
+   1. The tag has to be `v` and the version of `package.json`, and the changelog has to have a
+      section for that version. Otherwise the run ends here, before anything is built.
+   2. Everything `build.yml` does, which the release calls and does not copy: typecheck, lint, unit
+      and integration tests on Linux, macOS and Windows, the integration tests in the oldest VS
+      Code, then `npm run package` and the check that each package holds the `cfc` of its platform.
+   3. `vsce publish --oidc --packagePath` uploads those very files to the Marketplace, without a
+      token. The packages of the platforms and the universal one belong together: VS Code installs
+      the one of its platform where there is one, and the universal one everywhere else.
+   4. A GitHub release of the tag, with every package attached (the README points there for
+      installing from a file) and the section of the changelog as its text.
+
+   A run that failed after some packages were uploaded can be run again: a package the Marketplace
+   already has is passed over.
+
+4. **Open VSX**, by hand until the workflow does it too. Download the packages of the GitHub
+   release into an empty directory, and publish all of them:
 
    ```sh
-   export VSCE_PAT=…  OVSX_PAT=…        # from the password manager; this shell only
-   npx vsce publish --packagePath dist/vsix/*.vsix
-   for f in dist/vsix/*.vsix; do npx ovsx publish "$f"; done
-   unset VSCE_PAT OVSX_PAT
+   export OVSX_PAT=…                     # from the password manager; this shell only
+   for f in *.vsix; do npx ovsx publish "$f"; done
+   unset OVSX_PAT
    ```
 
-   `--packagePath` uploads the files as they are: nothing is built again. The packages of the
-   platforms and the universal one belong together: VS Code installs the one of its platform where
-   there is one, and the universal one everywhere else. Publish all of them, or a platform falls
-   back to the package without a `cfc`.
-
-6. **Afterwards**: attach the files of `dist/vsix/` to a GitHub release of the tag (the README
-   points there for installing from a file), and look at the page of the extension on both
-   registries: the README, the changelog, the platforms that are listed.
+5. **Afterwards**: look at the page of the extension on both registries: the README, the
+   changelog, the platforms that are listed.
 
 A version that was published cannot be published again, on either registry: what is wrong with a
 release is mended by the next version.
