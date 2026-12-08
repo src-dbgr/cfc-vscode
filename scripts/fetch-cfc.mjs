@@ -6,7 +6,14 @@
  *   node scripts/fetch-cfc.mjs --target win32-x64 another one (for packaging)
  */
 import { parseArgs } from 'node:util';
-import { hostTarget, installBundle, installedBundle, readPins } from './lib/cfc-bundle.mjs';
+import {
+  executableName,
+  hostTarget,
+  installBundle,
+  installedBundle,
+  pinnedTarget,
+  readPins,
+} from './lib/cfc-bundle.mjs';
 
 const { values } = parseArgs({ options: { target: { type: 'string', short: 't' } } });
 const pins = await readPins();
@@ -19,8 +26,16 @@ if (!target) {
   process.exit(0);
 }
 const present = await installedBundle();
-if (present && present.target === target && present.version === pins.version && !values.target) {
-  console.log(`bin/ holds cfc ${present.version} for ${present.target}`);
+// What is there is kept only if it is exactly what this build would put there: the same release, and a manifest
+// that says what the pins say now.
+const expected = {
+  version: pins.version,
+  target,
+  executable: executableName(target),
+  hosts: pinnedTarget(pins, target).hosts,
+};
+if (!values.target && JSON.stringify(present) === JSON.stringify(expected)) {
+  console.log(`bin/ holds cfc ${expected.version} for ${expected.target}`);
 } else {
   const bundle = await installBundle(pins, target);
   console.log(

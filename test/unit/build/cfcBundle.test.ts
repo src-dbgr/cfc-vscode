@@ -2,8 +2,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as zlib from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { BUNDLE_DIRECTORY, BUNDLE_MANIFEST, readBundle } from '../../../src/client/binary/bundle';
 import {
   archiveUrl,
+  BUNDLE_MANIFEST as BUILD_MANIFEST,
   ChecksumMismatchError,
   hostTarget,
   installBundle,
@@ -86,20 +88,25 @@ function pins(sha: string) {
     JSON.stringify({
       version: '9.9.9',
       baseUrl: 'https://example.invalid/releases/download',
-      targets: { 'linux-x64': { rustTarget: 'test-target', archive: 'tar.gz', sha256: sha } },
+      targets: {
+        'linux-x64': { rustTarget: 'test-target', archive: 'tar.gz', sha256: sha, hosts: ['linux-x64'] },
+      },
     }),
   );
 }
 
 describe('the pinned cfc release', () => {
-  it('is one version with a checksum for each of the four platforms', async () => {
+  it('is one version with a checksum for each platform a package is built for', async () => {
     const pinned = await readPins();
     expect(Object.keys(pinned.targets).sort()).toEqual([
+      'alpine-x64',
       'darwin-arm64',
       'darwin-x64',
       'linux-x64',
       'win32-x64',
     ]);
+    // The static binary runs on every Linux: the package for Alpine holds the same archive.
+    expect(pinned.targets['alpine-x64']).toEqual(pinned.targets['linux-x64']);
     expect(pinned.targets['linux-x64']?.rustTarget).toBe('x86_64-unknown-linux-musl');
     expect(archiveUrl(pinned, 'win32-x64')).toBe(
       `https://github.com/src-dbgr/context-file-concat/releases/download/v${pinned.version}/cfc-${pinned.version}-x86_64-pc-windows-msvc.zip`,
@@ -123,6 +130,30 @@ describe('the pinned cfc release', () => {
     }
   });
 
+  it('writes the manifest under the name the extension reads it by, and the extension reads what the build writes', async () => {
+    expect(BUNDLE_MANIFEST).toBe(BUILD_MANIFEST);
+    const directory = temporaryDirectory();
+    const pinned = pins(sha256(ARCHIVE));
+    await installBundle(pinned, 'linux-x64', {
+      binDirectory: path.join(directory, BUNDLE_DIRECTORY),
+      cacheDirectory: path.join(directory, 'cache'),
+      licensesDirectory: null,
+      download: () => Promise.resolve(ARCHIVE),
+    });
+    expect(await readBundle(directory)).toEqual({
+      version: '9.9.9',
+      target: 'linux-x64',
+      executable: path.join(directory, BUNDLE_DIRECTORY, 'cfc'),
+      hosts: ['linux-x64'],
+    });
+  });
+
+  it('does not take a target by a name every object has', () => {
+    expect(() => archiveUrl(pins(sha256(ARCHIVE)), 'constructor')).toThrow(
+      /No cfc is pinned for the target 'constructor'/,
+    );
+  });
+
   it('refuses pins without a checksum or with an address that is not https', () => {
     expect(() => parsePins('{"version":"1.0.0","baseUrl":"http://example.invalid","targets":{}}')).toThrow(
       /https/,
@@ -137,6 +168,7 @@ describe('the pinned cfc release', () => {
   it('maps the machine of the build to its target, Windows on arm64 to the x64 one', async () => {
     const pinned = await readPins();
     expect(hostTarget(pinned, { platform: 'darwin', arch: 'arm64' })).toBe('darwin-arm64');
+    expect(hostTarget(pinned, { platform: 'linux', arch: 'x64' })).toBe('linux-x64');
     expect(hostTarget(pinned, { platform: 'win32', arch: 'arm64' })).toBe('win32-x64');
     expect(hostTarget(pinned, { platform: 'linux', arch: 'arm64' })).toBeUndefined();
   });
@@ -181,7 +213,12 @@ describe('downloading an archive', () => {
     expect(requested).toEqual([
       'https://example.invalid/releases/download/v9.9.9/cfc-9.9.9-test-target.tar.gz',
     ]);
-    expect(bundle).toEqual({ version: '9.9.9', target: 'linux-x64', executable: 'cfc' });
+    expect(bundle).toEqual({
+      version: '9.9.9',
+      target: 'linux-x64',
+      executable: 'cfc',
+      hosts: ['linux-x64'],
+    });
     expect(fs.readdirSync(binDirectory).sort()).toEqual([
       'LICENSE',
       'cfc',
@@ -234,6 +271,14 @@ describe('downloading an archive', () => {
 });
 
 describe('reading an archive', () => {
+  it('takes nothing from an archive that has two files of one name', () => {
+    const twice = tarGz({ 'cfc-9.9.9/cfc': 'one', 'cfc-9.9.9/elsewhere/cfc': 'another' });
+    expect(() => readTarGz(twice)).toThrow(/two files named cfc/);
+    expect(() => readZip(zip({ 'a/LICENSE': 'one', 'b/LICENSE': 'another' }))).toThrow(
+      /two files named LICENSE/,
+    );
+  });
+
   it('reads the files of a tar.gz by their names, with their modes', () => {
     const entries = readTarGz(ARCHIVE);
     expect([...entries.keys()].sort()).toEqual(['LICENSE', 'cfc', 'cfc-mcp', 'cl100k_base.vocab.LICENSE']);

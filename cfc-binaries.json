@@ -2,13 +2,17 @@
   "$comment": [
     "The cfc release that is bundled with the extension. This file is the single source of truth for it:",
     "the build downloads these archives and refuses one that does not hash to its checksum, and the",
-    "extension learns from a file generated from it (bin/cfc-bundle.json) which version it bundles.",
+    "extension learns from a file generated from it (bin/cfc-bundle.json) which version it bundles and",
+    "on which machines that cfc runs.",
     "To bundle another release, change the version and every checksum here, and nothing else. The",
     "checksums are those of SHA256SUMS of the release:",
     "https://github.com/src-dbgr/context-file-concat/releases/tag/v<version>",
     "The keys of 'targets' are the targets of 'vsce package --target'; 'rustTarget' names the archive,",
-    "cfc-<version>-<rustTarget>.<archive>. The Linux binary is the static one (musl): it runs on every",
-    "x64 distribution, whatever its libc."
+    "cfc-<version>-<rustTarget>.<archive>. 'hosts' are the machines the cfc of a target runs on, as Node",
+    "names them (<process.platform>-<process.arch>); the first target that names a machine is the one the",
+    "build takes for it. The Linux binary is the static one (musl): it runs on every x64 distribution,",
+    "whatever its libc, which is why the package for Alpine holds the same archive. Windows on arm64 runs",
+    "the x64 binary through its emulation."
   ],
   "version": "0.8.0",
   "baseUrl": "https://github.com/src-dbgr/context-file-concat/releases/download",
@@ -16,22 +20,32 @@
     "darwin-arm64": {
       "rustTarget": "aarch64-apple-darwin",
       "archive": "tar.gz",
-      "sha256": "2f7e0b775bcb62aead8c5af267dc76508851d58d309701af18c45e8332184858"
+      "sha256": "2f7e0b775bcb62aead8c5af267dc76508851d58d309701af18c45e8332184858",
+      "hosts": ["darwin-arm64"]
     },
     "darwin-x64": {
       "rustTarget": "x86_64-apple-darwin",
       "archive": "tar.gz",
-      "sha256": "7cd138c95f68a7f08774229c2c8a46d96219cf0a56819d1d50f769e801beff4f"
+      "sha256": "7cd138c95f68a7f08774229c2c8a46d96219cf0a56819d1d50f769e801beff4f",
+      "hosts": ["darwin-x64"]
     },
     "win32-x64": {
       "rustTarget": "x86_64-pc-windows-msvc",
       "archive": "zip",
-      "sha256": "192f33870c22f9acf484a962498cb53e897382fc7e92a7951b860d3d1eb25f75"
+      "sha256": "192f33870c22f9acf484a962498cb53e897382fc7e92a7951b860d3d1eb25f75",
+      "hosts": ["win32-x64", "win32-arm64"]
     },
     "linux-x64": {
       "rustTarget": "x86_64-unknown-linux-musl",
       "archive": "tar.gz",
-      "sha256": "4b75f49160a3105fafa51ef2d00cd9e3a51ec97b77a91808145d785434bbad14"
+      "sha256": "4b75f49160a3105fafa51ef2d00cd9e3a51ec97b77a91808145d785434bbad14",
+      "hosts": ["linux-x64"]
+    },
+    "alpine-x64": {
+      "rustTarget": "x86_64-unknown-linux-musl",
+      "archive": "tar.gz",
+      "sha256": "4b75f49160a3105fafa51ef2d00cd9e3a51ec97b77a91808145d785434bbad14",
+      "hosts": ["linux-x64"]
     }
   }
 }
