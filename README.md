@@ -36,8 +36,13 @@ which files were skipped and why (binary, too large, unreadable), which changed 
 and how many files a token budget left out.
 
 While a document is generated there is a progress notification with **Cancel**. Cancelling ends
-`cfc` and whatever it started: no partial document, no temporary file, and the clipboard and an
-earlier file stay as they are.
+`cfc` and whatever it started, and the clipboard and an earlier file stay as they are: a file is
+only ever replaced by a complete document. On macOS and Linux `cfc` is asked to end and removes
+the temporary file it was writing itself. On Windows a process cannot be asked that way, so it is
+ended outright and the extension removes that file after it (`.<name>.<pid>.<n>.tmp` beside the
+output file). One case is left over, on every system: after a `cfc` that had to be killed, the
+temporary file of an output file whose name is longer than 200 bytes is not found and stays, hidden
+and harmless.
 
 ### What is embedded
 
@@ -82,17 +87,22 @@ The notification says how many files were left out.
   [releases](https://github.com/src-dbgr/cfc-vscode/releases), then **Extensions: Install from
   VSIX…** in the Command Palette.
 
-| Platform            | Package        | Bundled `cfc`                                          |
-| ------------------- | -------------- | ------------------------------------------------------ |
-| macOS Apple silicon | `darwin-arm64` | `aarch64-apple-darwin`                                 |
-| macOS Intel         | `darwin-x64`   | `x86_64-apple-darwin`                                  |
-| Windows x64         | `win32-x64`    | `x86_64-pc-windows-msvc`                               |
-| Linux x64           | `linux-x64`    | `x86_64-unknown-linux-musl` (static, any distribution) |
+| Platform             | Package        | Bundled `cfc`                                          |
+| -------------------- | -------------- | ------------------------------------------------------ |
+| macOS, Apple silicon | `darwin-arm64` | `aarch64-apple-darwin`                                 |
+| macOS, Intel         | `darwin-x64`   | `x86_64-apple-darwin`                                  |
+| Windows, x64         | `win32-x64`    | `x86_64-pc-windows-msvc`                               |
+| Linux, x64           | `linux-x64`    | `x86_64-unknown-linux-musl` (static, any distribution) |
+| Alpine Linux, x64    | `alpine-x64`   | `x86_64-unknown-linux-musl` (the same binary)          |
+| every other          | universal      | none                                                   |
 
-On another platform (Linux arm64, say), install `cfc` yourself (`cargo install`, a package
-manager, or a release archive: see
+On every other platform (Linux on arm64, Windows on arm64, Alpine on arm64, …) VS Code installs
+the universal package, which holds no `cfc`. The extension then says so when it is first used,
+with a button to the setting: install `cfc` yourself (`cargo install`, a package manager, or a
+release archive: see
 [its documentation](https://github.com/src-dbgr/context-file-concat/blob/main/docs/cli.md#install))
-and set `cfcLlmContext.cfcPath`.
+and set `cfcLlmContext.cfcPath`. (VS Code installs the package of exactly its platform or the
+universal one; Windows on arm64 does not get the x64 package, although it could run its `cfc`.)
 
 Requirements: VS Code 1.101 or newer. The two commands on changed files need git 2.30 or newer on
 the `PATH`. In a window that is connected to another machine (SSH, a container, WSL) the extension
@@ -131,10 +141,21 @@ they need a newer one, and a token budget is not applied, which the notification
     and git runs the filters the repository configures (`filter.<name>.clean`, as every
     `git status` there does): programs a repository names.
   - The workspace's values of `cfcLlmContext.respectGitignore` and `cfcLlmContext.alwaysIgnore`
-    are not applied: a repository cannot switch off the ignore files that keep your `.env` out of
-    a document.
+    are not applied: the settings of a repository cannot switch off the ignore files. (What the
+    ignore files name is the repository's own doing, there as everywhere.)
   - Copying and saving a selection are available: they start no program but `cfc`, which only
     reads files.
+- **Symbolic links are followed, also out of the workspace, also in Restricted Mode.** `cfc` reads
+  a link to a file wherever it leads. A repository that holds `notes.txt -> ~/.aws/credentials`
+  gets the content of that file into a document of the folder the link lies in, and neither the
+  ignore files nor Restricted Mode prevent that. **Look at a document of a repository you do not
+  trust before you paste it anywhere.** (A link to a directory is not followed, and a link into
+  `.git` is left out.) An option of `cfc` that keeps a run to its project is being built; the
+  extension is prepared to set it in a workspace that is not trusted as soon as the `cfc` in use
+  has it.
+- **A notification shows text, never a link from a file.** Whatever a file name, a path, a
+  revision or a message of `cfc` holds is shown as text: it cannot become a link that runs a
+  command, and characters that do not show are written out.
 - **The path to `cfc` is a setting of the machine.** A workspace cannot set
   `cfcLlmContext.cfcPath`, trusted or not: opening a repository never chooses the program that is
   run.
@@ -156,6 +177,8 @@ document holds the files you selected as they are.
 
 - [`docs/architecture.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/docs/architecture.md):
   the layers and the decisions behind them, and how to build and test.
+- [`docs/publishing.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/docs/publishing.md):
+  the accounts, the tokens, and how a release is made.
 - [`CHANGELOG.md`](https://github.com/src-dbgr/cfc-vscode/blob/main/CHANGELOG.md)
 - [`docs/cli.md` of cfc](https://github.com/src-dbgr/context-file-concat/blob/main/docs/cli.md):
   the interface the extension talks to.

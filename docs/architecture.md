@@ -107,8 +107,11 @@ one the scan does not list comes back as `ignored`. A selection gets `--tree=sel
 with a value are written `--name=value`, and the root follows `--`.
 
 A document without the content of any file is not produced (`NothingToEmbedError`): a copy checks
-the result before it touches the clipboard; a save over an existing file asks `cfc plan` first, and
-a save to a new file removes a document that turned out to hold no file. A document of the changed
+the result before it touches the clipboard, and takes a result without a document for no answer; a
+save over an existing file makes the run without writing first, which tells exactly how many files
+the document would hold the content of (a plan cannot: a named file that is binary or unreadable
+is a marker, and that shows when it is read), and a save to a new file removes a document that
+turned out to hold no file. A document of the changed
 files is worth having without a file (its list of changes and its diff say what changed); for it
 "nothing" is a run that lists no file at all.
 
@@ -165,25 +168,55 @@ Standard output is collected and parsed with `JSON.parse`; the JetBrains plugin 
 stream. Node ships no streaming JSON parser, and one as a dependency would be most of the bundle.
 What bounds memory instead: a document for the clipboard is never asked for beyond 32 MiB
 (`--max-output`), whatever the setting; the answer of `version` is read up to 64 KiB, which also
-bounds what a configured path that is no `cfc` can make the extension read; every other output is
-read up to a limit and the process ended beyond it; of the files of a result only those a
-notification names are kept (at most 1,000), while the counts are those of all files. A line of
-standard error is cut at 64 KiB.
+bounds what a configured path that is no `cfc` can make the extension read; the list of files of
+any other output is read up to 64 MiB (some two hundred thousand files) and the process ended
+beyond it, with a failure that says so; the pieces that were read are dropped once they are one
+text; of the files of a result only those a notification names are kept (at most 1,000), while the
+counts are those of all files. A line of standard error is cut at 64 KiB.
+
+### What is shown is text
+
+VS Code turns `[text](command:…)` in the text of a notification into a link that runs a command
+when it is clicked. Much of what a message says is not the extension's own: a file name, a path, a
+message of `cfc` or of the system, a revision, a line of standard error of a program that was
+configured as `cfc`. `Presentation.plain` is the one function all of it passes through: the
+notifier has one way out, and that way makes every message plain, whatever it is made of; so does
+the progress. A zero-width space after every `]` takes the link away and leaves the text as it
+reads; control characters and characters that do not show or turn the direction of writing are
+written out (`\n`, `\u{202e}`). A test puts a name that is a link and holds such characters into
+every message the notifier has.
+
+### Links out of the project
+
+`cfc` reads a symbolic link to a file wherever it leads. A repository that holds
+`notes.txt -> ~/.aws/credentials` gets that file into a document of the folder the link lies in,
+also in a workspace that is not trusted; the README says so. The MCP server of `cfc` keeps to its
+project, and an option that makes the command line do the same is being built. The extension is
+ready for it: `CfcCapabilities.keepToProject` reads the feature `keep_to_project`,
+`ContextRequestResolver` asks for it where the `cfc` in use has it and the workspace is not
+trusted, and `argumentsOf` writes `--keep-to-project`. Both names are those the option is being
+built under and are to be confirmed when it is released; they are in one place each.
 
 ### The bundled binary
 
 A package is built per platform (`vsce package --target`), so an installation holds one `cfc`:
-`bin/cfc` (or `cfc.exe`), its two license files and `cfc-bundle.json`. A package keeps the
-executable bit, but the extension does not rely on it: it is set if it is missing, and if that
-cannot be done the binary is copied once to the global storage of the extension. Before its first
-use, and again when the path in the settings or the file changes, the executable is asked
-`cfc version --json`; a failure is not cached. Every way this can go wrong is a `BinaryProblem`
-value, worded in one place and shown with a button to the setting.
+`bin/cfc` (or `cfc.exe`), its two license files and `cfc-bundle.json`, which says the version and
+on which machines that `cfc` runs (`hosts`, from the pins: the static Linux binary on Alpine as
+well, which is why the package for `alpine-x64` holds the same archive). The extension has no such
+list of its own. A package keeps the executable bit, but the extension does not rely on it: it is
+set if it is missing, and if that cannot be done the binary is copied once to the global storage
+of the extension and that copy is used from then on. Before its first use, and again when the path
+in the settings or the file changes, the executable is asked `cfc version --json`; a failure is
+not cached. Every way this can go wrong is a `BinaryProblem` value, worded in one place and shown
+with a button to the setting.
 
-`vsce` does not tell its prepublish script which target it packages. `npm run package` passes it in
-`CFC_VSCE_TARGET`; for a `vsce package --target <target>` typed by hand, `scripts/prepublish.mjs`
-reads it from the command line of the `vsce` that started it (on Unix). Where the target cannot be
-known, nothing is packaged.
+**The universal package** holds no `bin/`. VS Code installs the package of exactly its platform
+where there is one and the universal one everywhere else (it has no rule that gives Windows on
+arm64 the x64 package). There the extension says that this package holds no `cfc` for the
+platform, with the button to `cfcLlmContext.cfcPath`.
+
+Which target `vscode:prepublish` builds for, and when it builds nothing, is in
+[publishing.md](publishing.md#what-the-build-refuses).
 
 ## Building and testing
 
@@ -194,18 +227,18 @@ the VS Code the integration tests run in).
 npm ci
 npm run check                               # typecheck, lint, unit tests, integration tests in VS Code
 npm run package -- --target darwin-arm64    # dist/vsix/cfc-llm-context-darwin-arm64-<version>.vsix
-npm run package                             # the packages of all four platforms
+npm run package                             # the packages of every platform, and the universal one
 ```
 
 `npm run fetch-cfc` puts the pinned `cfc` of this machine into `bin/` (never committed), verified
 against its SHA-256; an archive that does not match stops the build and is not kept. Press F5 in
 VS Code to run the extension from the sources.
 
-| Kind        | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | `test/unit`, with vitest, in plain Node: arguments from options; JSON and progress parsing of outputs captured from a real `cfc` (`test/fixtures/capture.sh` regenerates them), plus what a later `cfc` may add; the process runner against real processes (arguments as they are, limits, cancellation, a process that ignores the request to end, one whose child holds its pipes); the executor, verifier, resolver and cache; roots and scopes on directories laid out on disk; the suggested branch, also from repositories made to mislead; the use cases with fakes around them (clipboard untouched without a file, several roots, too large, budget, trust, an older `cfc`); every text; the manifest against the code; the layering; the build (a wrong checksum stops it). |
-| Against cfc | `test/unit/cfc.integration.test.ts`: the client and the generator against the real `cfc` of `bin/` (or `CFC_TEST_BINARY`) on temporary projects: a selection, ignore files above the root, an ignored folder, the changed files of a repository made with git, a budget, too large, odd file names, cancellation while a file is written (nothing left behind). Skipped where no `cfc` is pinned for the machine.                                                                                                                                                                                                                                                                                                                                                                     |
-| Integration | `test/integration`, with `@vscode/test-cli`, inside a VS Code of its own with a profile of its own: activation by the first command, each command from the Explorer's arguments to the clipboard and the notification, settings per folder, a multi-root workspace, a custom executable that is no `cfc`. The clipboard, the messages and the dialogs are replaced by recorders through what `activate` returns, so a test run never writes the clipboard of whoever runs it. `VSCODE_TEST_VERSION` chooses the VS Code.                                                                                                                                                                                                                                                              |
+| Kind        | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `test/unit`, with vitest, in plain Node: arguments from options; JSON and progress parsing of outputs captured from a real `cfc` (`test/fixtures/capture.sh` regenerates them), plus what a later `cfc` may add; the process runner against real processes (arguments as they are, limits, cancellation, a process that ignores the request to end, one whose child holds its pipes); the executor, verifier, resolver and cache; roots and scopes on directories laid out on disk; the suggested branch, also from repositories made to mislead; the use cases with fakes around them (clipboard untouched without a file, several roots, too large, budget, trust, an older `cfc`); every text; the manifest against the code; the layering; the build (a wrong checksum stops it).                               |
+| Against cfc | `test/unit/cfc.integration.test.ts`: the client and the generator against the real `cfc` of `bin/` (or `CFC_TEST_BINARY`) on temporary projects: a selection, ignore files above the root, an ignored folder, the changed files of a repository made with git, a budget, too large, odd file names, cancellation while a file is written (nothing left behind). Skipped where no `cfc` is pinned for the machine.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Integration | `test/integration`, with `@vscode/test-cli`, inside a VS Code of its own with a profile of its own: activation by the first command, each command from the Explorer's arguments to the clipboard and the notification, settings per folder, a multi-root workspace, a custom executable that is no `cfc`, a file name written like a link. A third run (`scripts/test-untrusted.mjs`) starts VS Code in Restricted Mode, which its test runner cannot: the commands on changed files do nothing there, a selection is copied, and the workspace's values of the restricted settings are not applied. The clipboard, the messages and the dialogs are replaced by recorders through what `activate` returns, so a test run never writes the clipboard of whoever runs it. `VSCODE_TEST_VERSION` chooses the VS Code. |
 
 ## Versions
 
