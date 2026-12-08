@@ -27,6 +27,7 @@ const Cli = {
   SINCE: '--since',
   DIFF: '--diff',
   TOKEN_BUDGET: '--token-budget',
+  KEEP_TO_PROJECT: '--keep-to-project',
   FILES_FROM: '--files-from',
   STDIN: '-',
   NULL: '--null',
@@ -56,7 +57,7 @@ export function argumentsOf(command: CfcCommand, progress = false): CfcInvocatio
     case 'concat': {
       const args = start(Cli.CONCAT, progress);
       if (command.destination.kind === 'in_result') args.push(Cli.INCLUDE_DOCUMENT);
-      else args.push(value(Cli.OUTPUT, command.destination.file));
+      else if (command.destination.kind === 'to_file') args.push(value(Cli.OUTPUT, command.destination.file));
       if (command.countTokens) args.push(Cli.TOKENS);
       if (command.maxOutputBytes !== undefined) args.push(value(Cli.MAX_OUTPUT, command.maxOutputBytes));
       return finish(args, command.options);
@@ -88,6 +89,7 @@ function finish(args: string[], options: CfcOptions): CfcInvocation {
     if (options.changed.diff) args.push(Cli.DIFF);
   }
   if (options.tokenBudget !== undefined) args.push(value(Cli.TOKEN_BUDGET, options.tokenBudget));
+  if (options.keepToProject) args.push(Cli.KEEP_TO_PROJECT);
   if (options.files) args.push(value(Cli.FILES_FROM, Cli.STDIN), Cli.NULL);
   args.push(Cli.END_OF_OPTIONS, options.root);
   return { args, stdin: options.files ? nulTerminated(options.files) : undefined };

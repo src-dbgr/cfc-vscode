@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ChangedFiles } from '../client/model/options';
-import { BaseBranch } from '../context/baseBranch';
+import { FALLBACK_BRANCH } from '../context/baseBranch';
 import type { SelectedItem } from '../context/scope';
 import { Command } from '../ids';
 import type { CfcNotifier } from '../notification/notifier';
@@ -16,6 +16,8 @@ export interface CommandParts {
   readonly notifier: CfcNotifier;
   readonly prompts: UserPrompts;
   readonly settings: SettingsSource;
+  /** The branch to suggest for "changes since", for the repository a directory lies in; within a time limit. */
+  readonly suggestBranch: (directory: string) => Promise<string>;
   /** Asks for the revision to tell the changes from; `undefined` if the user changed their mind. */
   readonly askRevision: (suggestion: string) => Promise<string | undefined>;
 }
@@ -76,7 +78,7 @@ export function registerCommands(parts: CommandParts): vscode.Disposable[] {
   const sinceRevision = async (items: readonly SelectedItem[]): Promise<ChangedFiles | undefined> => {
     const first = items[0];
     const directory = first && (first.isDirectory ? first.path : path.dirname(first.path));
-    const suggestion = directory === undefined ? 'main' : await new BaseBranch().suggestInTime(directory);
+    const suggestion = directory === undefined ? FALLBACK_BRANCH : await parts.suggestBranch(directory);
     const since = await parts.askRevision(suggestion);
     return since === undefined ? undefined : { since, diff: settings.read(first?.path).includeDiff };
   };

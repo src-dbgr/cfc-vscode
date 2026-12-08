@@ -96,11 +96,11 @@ describe('a repository that was made to be opened', () => {
       '--upload-pack=evil',
       'a b',
       'a..b',
-      'x‮gnp.exe',
+      'x\u202egnp.exe',
       '.hidden',
       'a.lock',
       'a/',
-      'ma​in',
+      'ma\u200bin',
     ]) {
       const directory = repository({
         '.git/refs/remotes/origin/HEAD': `ref: refs/remotes/origin/${name}\n`,
@@ -176,8 +176,8 @@ describe('the name of a branch', () => {
       'a.lock/b',
       'a\tb',
       'a\u007fb',
-      'a﻿b',
-      'a�b',
+      'a\ufeffb',
+      'a\ufffdb',
       'x'.repeat(201),
     ];
     for (const name of names) expect(isBranchName(name), JSON.stringify(name)).toBe(false);

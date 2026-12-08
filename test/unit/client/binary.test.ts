@@ -36,7 +36,7 @@ function installation(target = `${process.platform}-${process.arch}`): {
   const name = target.startsWith('win32') ? 'cfc.exe' : 'cfc';
   write(extensionPath, {
     [`bin/${name}`]: 'binary',
-    'bin/cfc-bundle.json': JSON.stringify({ version: '0.8.0', target, executable: name }),
+    'bin/cfc-bundle.json': JSON.stringify({ version: '0.8.0', target, executable: name, hosts: [target] }),
   });
   const executable = path.join(extensionPath, 'bin', name);
   fs.chmodSync(executable, 0o755);
@@ -78,7 +78,14 @@ describe('which executable is run', () => {
 
   it('says that an installation holds no cfc, or one of another platform', async () => {
     const empty = { extensionPath: temporaryDirectory(), storagePath: temporaryDirectory() };
-    expect((await problemOf(resolveBinary('', empty))).kind).toBe('bundle_missing');
+    // The universal package: no bin/ at all.
+    expect(
+      await problemOf(resolveBinary('', { ...empty, host: { platform: 'freebsd', arch: 'x64' } })),
+    ).toEqual({
+      kind: 'unsupported_platform',
+      platform: 'freebsd',
+      arch: 'x64',
+    });
 
     const other = installation('linux-x64');
     expect(
@@ -104,7 +111,7 @@ describe('which executable is run', () => {
       manifest,
       JSON.stringify({ version: '0.8.0', target: 'x', executable: '../../../usr/bin/env' }),
     );
-    expect((await problemOf(resolveBinary('', environment))).kind).toBe('bundle_missing');
+    expect((await problemOf(resolveBinary('', environment))).kind).toBe('unsupported_platform');
   });
 
   it.runIf(unix)('sets the executable bit of the bundled cfc if it got lost on the way', async () => {
@@ -115,12 +122,39 @@ describe('which executable is run', () => {
     expect(fs.statSync(environment.executable).mode & 0o100).toBe(0o100);
   });
 
-  it('runs the x64 cfc for Windows on arm64 as well, and no other pair', () => {
-    expect(runsOn('win32-x64', { platform: 'win32', arch: 'arm64' })).toBe(true);
-    expect(runsOn('darwin-arm64', { platform: 'darwin', arch: 'arm64' })).toBe(true);
-    expect(runsOn('darwin-x64', { platform: 'darwin', arch: 'arm64' })).toBe(false);
-    expect(runsOn('linux-x64', { platform: 'linux', arch: 'arm64' })).toBe(false);
+  it('runs where the package says its cfc runs, and nowhere else', () => {
+    const windows = { hosts: ['win32-x64', 'win32-arm64'] };
+    expect(runsOn(windows, { platform: 'win32', arch: 'arm64' })).toBe(true);
+    expect(runsOn(windows, { platform: 'win32', arch: 'x64' })).toBe(true);
+    expect(runsOn(windows, { platform: 'linux', arch: 'x64' })).toBe(false);
+    expect(runsOn({ hosts: [] }, { platform: 'linux', arch: 'x64' })).toBe(false);
   });
+
+  it.runIf(unix)(
+    'copies a bundled cfc it may not make executable once, and uses that copy from then on',
+    async () => {
+      const environment = installation();
+      fs.chmodSync(environment.executable, 0o644);
+      fs.chmodSync(path.dirname(environment.executable), 0o555);
+      // Whoever may do everything (root in a container) can set the bit after all: nothing to copy then.
+      const mayNot = await fs.promises.chmod(environment.executable, 0o755).then(
+        () => false,
+        () => true,
+      );
+      try {
+        if (!mayNot) return;
+        const first = await resolveBinary('', environment);
+        expect(first.path.startsWith(environment.storagePath)).toBe(true);
+        expect(fs.statSync(first.path).mode & 0o100).toBe(0o100);
+        const copied = fs.statSync(first.path).mtimeMs;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect((await resolveBinary('', environment)).path).toBe(first.path);
+        expect(fs.statSync(first.path).mtimeMs).toBe(copied);
+      } finally {
+        fs.chmodSync(path.dirname(environment.executable), 0o755);
+      }
+    },
+  );
 });
 
 describe('what a cfc has to be', () => {

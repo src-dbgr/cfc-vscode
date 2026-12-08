@@ -15,6 +15,8 @@ export interface Bundle {
   readonly target: string;
   /** The executable, absolute. */
   readonly executable: string;
+  /** The machines that cfc runs on, as Node names them (`<platform>-<arch>`): what the pins of the build say. */
+  readonly hosts: readonly string[];
 }
 
 /** The operating system and processor the extension runs on, as Node names them. */
@@ -29,22 +31,24 @@ export async function readBundle(extensionPath: string): Promise<Bundle | undefi
   try {
     const manifest: unknown = JSON.parse(await fs.readFile(path.join(directory, BUNDLE_MANIFEST), 'utf8'));
     if (typeof manifest !== 'object' || manifest === null) return undefined;
-    const { version, target, executable } = manifest as Record<string, unknown>;
+    const { version, target, executable, hosts } = manifest as Record<string, unknown>;
     if (typeof version !== 'string' || typeof target !== 'string' || typeof executable !== 'string')
+      return undefined;
+    if (!Array.isArray(hosts) || !hosts.every((host): host is string => typeof host === 'string'))
       return undefined;
     // A name, not a path: the executable lies beside its manifest.
     if (executable !== path.basename(executable)) return undefined;
-    return { version, target, executable: path.join(directory, executable) };
+    return { version, target, executable: path.join(directory, executable), hosts };
   } catch {
     return undefined;
   }
 }
 
 /**
- * Whether the cfc of a package runs on a host: on the platform it was built for, and the x64 one
- * for Windows also on arm64, whose emulation runs it.
+ * Whether the cfc of a package runs on a host. The package says so itself: which machines a
+ * binary runs on (the static Linux one on Alpine as well, the x64 one for Windows on arm64 through
+ * its emulation) is written down once, in the pins of the build.
  */
-export function runsOn(target: string, host: Host): boolean {
-  if (target === `${host.platform}-${host.arch}`) return true;
-  return target === 'win32-x64' && host.platform === 'win32' && host.arch === 'arm64';
+export function runsOn(bundle: Pick<Bundle, 'hosts'>, host: Host): boolean {
+  return bundle.hosts.includes(`${host.platform}-${host.arch}`);
 }

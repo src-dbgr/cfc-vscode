@@ -119,6 +119,37 @@ describe('the arguments of cfc', () => {
     expect(lastCommit.args).toEqual(['plan', '--json', '--format=plain', '--changed', '--', '/work/project']);
   });
 
+  it('asks for a run that writes nothing, to learn what the document would hold', () => {
+    const invocation = argumentsOf({
+      name: 'concat',
+      options,
+      destination: { kind: 'measure' },
+      countTokens: true,
+    });
+    expect(invocation.args).toEqual([
+      'concat',
+      '--json',
+      '--tokens',
+      '--format=plain',
+      '--',
+      '/work/project',
+    ]);
+  });
+
+  it('asks cfc to keep to the project only where the options say so', () => {
+    expect(argumentsOf({ name: 'plan', options: { ...options, keepToProject: true } }).args).toEqual([
+      'plan',
+      '--json',
+      '--format=plain',
+      '--keep-to-project',
+      '--',
+      '/work/project',
+    ]);
+    expect(argumentsOf({ name: 'plan', options: { ...options, keepToProject: false } }).args).not.toContain(
+      '--keep-to-project',
+    );
+  });
+
   it('keeps a root that begins with a dash behind --', () => {
     const invocation = argumentsOf({ name: 'plan', options: { ...options, root: '-rf' } });
     expect(invocation.args.slice(-2)).toEqual(['--', '-rf']);

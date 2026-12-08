@@ -35,6 +35,7 @@ function concatResult(more: Partial<ConcatResult> = {}): ConcatResult {
     skippedCount: 0,
     files: [],
     warnings: [],
+    document: 'the document',
     overBudgetCount: 0,
     deletedCount: 0,
     ...more,
@@ -88,6 +89,7 @@ describe('the options of a request', () => {
       treeOfSelection: true,
       changed: undefined,
       tokenBudget: undefined,
+      keepToProject: undefined,
     });
   });
 
@@ -109,7 +111,7 @@ describe('the options of a request', () => {
     expect(optionsOf(request).filters.ignorePatterns).toEqual(['.git', '*.log', 'tmp/']);
   });
 
-  it('carries the changed files and the budget', () => {
+  it('carries the changed files, the budget, and that the run keeps to the project', () => {
     const request = { ...directory, changed: { since: 'main', diff: true }, tokenBudget: 100_000 };
     expect(optionsOf(request)).toMatchObject({
       changed: { since: 'main', diff: true },
@@ -136,6 +138,13 @@ describe('a document for the clipboard', () => {
     ]);
     expect(result.files.map((file) => file.relativePath)).toEqual(['logo.png']);
     expect(result.overBudgetCount).toBe(1);
+  });
+
+  it('is no document if cfc answers without one: that is not what was asked for', async () => {
+    const client = new FakeClient(concatResult({ document: undefined }));
+    await expect(new ContextGenerator(client).render(selection, undefined)).rejects.toThrow(
+      /lacks the field 'document'/,
+    );
   });
 
   it('is not handed out without the content of a file, and says which folders are ignored', async () => {
@@ -221,26 +230,32 @@ describe('a document in a file', () => {
     expect(fs.existsSync(file)).toBe(false);
   });
 
-  it('never replaces an earlier file by a document without a file: cfc is asked first', async () => {
+  it('never replaces an earlier file by a document without the content of a file: the run is made without writing first', async () => {
     const file = path.join(temporaryDirectory(), 'context.txt');
     fs.writeFileSync(file, 'the document of an earlier run');
-    const client = new FakeClient(
-      concatResult(),
-      planResult({ selectedCount: 0, leftOutCount: 1, files: [entry('a.rs'), entry('target', 'ignored')] }),
+    // Files that were named and are binary or unreadable: the document would hold their markers and nothing else.
+    const markers = concatResult({
+      embeddedCount: 0,
+      skippedCount: 2,
+      files: [entry('logo.png', 'binary'), entry('gone.txt', 'unreadable')],
+    });
+    const client = new FakeClient(markers);
+    await expect(new ContextGenerator(client).save(selection, file)).rejects.toBeInstanceOf(
+      NothingToEmbedError,
     );
-    const failed = await new ContextGenerator(client).save(selection, file).catch((error: unknown) => error);
-    expect((failed as NothingToEmbedError).reason.emptyDirectories).toEqual(['project/target']);
-    expect(client.commands.map((command) => command.name)).toEqual(['plan']);
+    expect(client.commands).toMatchObject([{ name: 'concat', destination: { kind: 'measure' } }]);
     expect(fs.readFileSync(file, 'utf8')).toBe('the document of an earlier run');
   });
 
-  it('replaces an earlier file when the plan selects a file', async () => {
+  it('replaces an earlier file when the document holds a file, with the run that was measured', async () => {
     const file = path.join(temporaryDirectory(), 'context.txt');
     fs.writeFileSync(file, 'the document of an earlier run');
     const client = new FakeClient();
     await new ContextGenerator(client).save(selection, file);
-    expect(client.commands.map((command) => command.name)).toEqual(['plan', 'concat']);
-    expect(client.commands[0]).toMatchObject({ options: optionsOf(selection) });
+    expect(client.commands).toMatchObject([
+      { name: 'concat', destination: { kind: 'measure' }, options: optionsOf(selection) },
+      { name: 'concat', destination: { kind: 'to_file', file }, options: optionsOf(selection) },
+    ]);
     expect(fs.readFileSync(file, 'utf8')).toBe('a document');
   });
 });

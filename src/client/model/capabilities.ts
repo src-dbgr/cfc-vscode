@@ -12,6 +12,7 @@ export const Feature = {
   IGNORE_FILES_ABOVE: 'ignore_files_above',
   CHANGED: 'changed',
   TOKEN_BUDGET: 'token_budget',
+  KEEP_TO_PROJECT: 'keep_to_project',
 } as const;
 
 /**
@@ -68,6 +69,17 @@ export class CfcCapabilities {
    */
   get tokenBudget(): boolean {
     return this.features.has(Feature.TOKEN_BUDGET);
+  }
+
+  /**
+   * `--keep-to-project`: a run reads nothing outside of its root, also not through a symbolic link
+   * that leads out of it. Without it cfc reads a link to a file wherever it leads.
+   *
+   * No released cfc has it yet: the name of the feature and of the option are those the option is
+   * being built under, and are confirmed when it is released.
+   */
+  get keepToProject(): boolean {
+    return this.features.has(Feature.KEEP_TO_PROJECT);
   }
 }
 

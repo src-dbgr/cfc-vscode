@@ -25,8 +25,11 @@ export const MAX_VERSION_OUTPUT_BYTES = 64 * 1024;
  */
 export const MAX_DOCUMENT_BYTES = 32 * 1024 * 1024;
 
-/** As much as the list of files of a result may weigh as JSON: that of a project of some hundred thousand files. */
-const MAX_LISTING_BYTES = 256 * 1024 * 1024;
+/**
+ * As much as the list of files of a result may weigh as JSON: that of a project of some two hundred
+ * thousand files. It is held as bytes and as text for a moment, and then as objects.
+ */
+export const MAX_LISTING_BYTES = 64 * 1024 * 1024;
 
 /**
  * Runs one command of cfc on a given executable and turns what comes back into the typed result or
