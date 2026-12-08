@@ -8,8 +8,9 @@ else publishes: `npm run package` only builds, and the build refuses to run unde
 
 Nothing secret is ever in this repository, and the Marketplace needs no token at all: it trusts the
 workflow itself (Trusted Publishing, see [below](#2-the-publisher-on-the-visual-studio-marketplace-once)).
-Open VSX is still published by hand, with one token that lives in a password manager and, for the
-minute it takes, in an environment variable of one shell:
+The extension is not on Open VSX yet (see [below](#3-the-namespace-on-open-vsx-once)). Until a
+workflow does it, Open VSX is published by hand, with one token that lives in a password manager
+and, for the minute it takes, in an environment variable of one shell:
 
 | Variable   | What it holds                     | Read by |
 | ---------- | --------------------------------- | ------- |
@@ -56,6 +57,21 @@ there).
 VS Code forks (VSCodium, Cursor, Windsurf, Theia, Gitpod) install from <https://open-vsx.org>, not
 from the Marketplace.
 
+**The extension is not on Open VSX yet.** 0.1.0 was published to the Visual Studio Marketplace
+only, and the README names no other registry until that has changed. The first publication there
+needs, in this order:
+
+- the Eclipse Foundation's Publisher Agreement, signed (step 1 below);
+- the namespace `src-dbgr` (steps 2 and 3);
+- a first upload by hand, with a token ([A release](#4-a-release), step 4);
+- the ownership of the namespace: the claim (an issue in
+  [EclipseFdn/open-vsx.org](https://github.com/EclipseFdn/open-vsx.org/issues)) has to be granted.
+  Only an owner of a namespace can register a trusted publisher; a contributor cannot;
+- then a trusted publisher for the extension (owner `src-dbgr`, repository `cfc-vscode`, workflow
+  `release.yml`), and a job in `release.yml` that publishes the packages that were built without
+  a token, as the one for the Marketplace does. After that the token is revoked and step 4 of a
+  release is no longer done by hand.
+
 1. Sign in at <https://open-vsx.org> with GitHub. Publishing needs the Eclipse Foundation's
    Publisher Agreement: the profile page leads to it, and to the Eclipse account it is signed with.
 2. **Settings | Access Tokens**: generate a token. It is shown once.
@@ -67,7 +83,8 @@ from the Marketplace.
 
    A namespace is unverified until its ownership is claimed (an issue in
    [EclipseFdn/open-vsx.org](https://github.com/EclipseFdn/open-vsx.org/issues)); an unverified one
-   publishes all the same, with a note beside the extension.
+   publishes all the same, with a note beside the extension. The claim is required for Trusted
+   Publishing: a trusted publisher is registered by an owner of the namespace.
 
 `ovsx` is no dependency of this repository; `npx ovsx` fetches it. Name a version
 (`npx ovsx@<version>`) if you want the same one every time.
@@ -127,7 +144,7 @@ from the Marketplace.
    unset OVSX_PAT
    ```
 
-5. **Afterwards**: look at the page of the extension on both registries: the README, the
+5. **Afterwards**: look at the page of the extension on the Marketplace (and on Open VSX, once it is there): the README, the
    changelog, the platforms that are listed.
 
 A version that was published cannot be published again, on either registry: what is wrong with a
