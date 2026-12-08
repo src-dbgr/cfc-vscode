@@ -249,8 +249,10 @@ function failureTitle(failure: CfcException): string {
     case 'io':
     case 'invalid_utf8':
       return Texts.failure.read;
+    // cfc refuses a file of the selection and the file it is to write with the same kinds.
     case 'outside_project':
     case 'not_a_file':
+      return failure.error.pathIsOutput ? Texts.failure.write : Texts.failure.selection;
     case 'vcs_metadata':
       return Texts.failure.selection;
     case 'cancelled':
