@@ -125,6 +125,69 @@ describe('the JSON of cfc', () => {
     expect(planned.overBudgetCount).toBe(output.result.overBudgetCount);
   });
 
+  it('reads what a run that keeps to its project left aside, as a run and as a plan', () => {
+    expect(result({ name: 'version' }, 'keep-version.json').features).toContain('keep_to_project');
+    for (const run of [result(concat, 'keep-concat.json'), result(plan, 'keep-plan.json')]) {
+      const files = new Map(run.files.map((file) => [file.relativePath, file]));
+      // A link out of the project, to a file or to a directory, and what is no file.
+      for (const link of ['notes.txt', 'shared', 'context.txt'])
+        expect(files.get(link), link).toMatchObject({
+          inDocument: false,
+          skipped: { reason: 'link_out_of_project' },
+        });
+      expect(files.get('pipe')).toMatchObject({ inDocument: false, skipped: { reason: 'special_file' } });
+      // A link that stays inside is a file of the project.
+      expect(files.get('inside.rs')).toMatchObject({ inDocument: true, skipped: undefined });
+    }
+    expect(result(concat, 'keep-concat.json')).toMatchObject({ embeddedCount: 6, skippedCount: 5 });
+    expect(result(plan, 'keep-plan.json')).toMatchObject({ selectedCount: 6, leftOutCount: 5 });
+  });
+
+  it('reads the data of a repository that was named and left aside: it has no size', () => {
+    const run = result(concat, 'keep-concat-vcs.json');
+    expect(run.embeddedCount).toBe(2);
+    expect(run.files.find((file) => file.relativePath === '.git/HEAD')).toMatchObject({
+      inDocument: false,
+      size: undefined,
+      skipped: { reason: 'vcs_metadata' },
+    });
+  });
+
+  it('reads what such a run refuses: a link out of the project or a pipe that is named, and to write through a link', () => {
+    expect(failure('error-keep-link.json')).toMatchObject({
+      kind: 'outside_project',
+      path: '/work/project/notes.txt',
+    });
+    expect(failure('error-keep-special-file.json')).toMatchObject({
+      kind: 'not_a_file',
+      path: '/work/project/pipe',
+    });
+    expect(failure('error-keep-output.json')).toMatchObject({
+      kind: 'outside_project',
+      path: '/work/project/context.txt',
+    });
+  });
+
+  it('tells a failure that is about the output file from one that is about the selection', () => {
+    const into = (file: string): ConcatCommand => ({ ...concat, destination: { kind: 'to_file', file } });
+    const about = (command: CfcCommand, name: string) => {
+      const output = parseOutput(command, fixture(name));
+      if (output.ok) throw new Error(`${name} is no failure`);
+      return output.error.pathIsOutput;
+    };
+    // The path of the failure is the file the run was to write, however that file was written down.
+    expect(about(into('/work/project/context.txt'), 'error-keep-output.json')).toBe(true);
+    expect(about(into('/work/project/src/../context.txt'), 'error-keep-output.json')).toBe(true);
+    expect(about(into('/work/no-such-directory/context.txt'), 'error-write.json')).toBe(true);
+    // The same kind for a file of the selection, in a run that writes elsewhere or writes no file at all.
+    expect(about(into('/work/context.txt'), 'error-keep-link.json')).toBeUndefined();
+    expect(about(into('/work/context.txt'), 'error-keep-special-file.json')).toBeUndefined();
+    expect(about(concat, 'error-keep-output.json')).toBeUndefined();
+    expect(about(plan, 'error-keep-link.json')).toBeUndefined();
+    // A failure without a path is about neither.
+    expect(about(into('/work/context.txt'), 'error-usage.json')).toBeUndefined();
+  });
+
   it('keeps the files the caller wants, and the counts of all', () => {
     const output = parseOutput(plan, fixture('plan.json'), firstFiles(2));
     if (!output.ok) throw new Error('a failure');

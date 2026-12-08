@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import { CfcProtocolError, CfcSchemaError, errorKindOf, type CfcError } from '../model/errors';
 import type { CfcCommand, FileFilter, ResultOf } from '../model/options';
 import {
@@ -108,7 +109,7 @@ export function parseOutput<C extends CfcCommand>(
   if (schemaVersion !== SCHEMA_VERSION) throw new CfcSchemaError(schemaVersion, SCHEMA_VERSION);
 
   const failure = root.optionalObject(Field.ERROR);
-  if (failure) return { ok: false, error: error(failure) };
+  if (failure) return { ok: false, error: aboutOutput(command, error(failure)) };
   const result =
     command.name === 'concat'
       ? concat(root, keep)
@@ -270,6 +271,18 @@ function warning(object: JsonObject): CfcWarning {
     message: object.string(Field.MESSAGE),
     path: object.optionalString(Field.PATH),
   };
+}
+
+/**
+ * Marks a failure whose path is the output file of the command. cfc writes that path as it was
+ * given it, made absolute, so it is compared as a path and nothing is looked up on disk.
+ */
+function aboutOutput(command: CfcCommand, failure: CfcError): CfcError {
+  if (command.name !== 'concat' || command.destination.kind !== 'to_file' || failure.path === undefined)
+    return failure;
+  return path.resolve(failure.path) === path.resolve(command.destination.file)
+    ? { ...failure, pathIsOutput: true }
+    : failure;
 }
 
 function error(object: JsonObject): CfcError {

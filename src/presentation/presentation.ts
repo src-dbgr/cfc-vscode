@@ -1,6 +1,6 @@
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { CHANGES_AND_BUDGET_VERSION } from '../client/model/capabilities';
+import { CHANGES_AND_BUDGET_VERSION, KEEP_TO_PROJECT_VERSION } from '../client/model/capabilities';
 import {
   CfcBinaryError,
   CfcFailedError,
@@ -249,8 +249,10 @@ function failureTitle(failure: CfcException): string {
     case 'io':
     case 'invalid_utf8':
       return Texts.failure.read;
+    // cfc refuses a file of the selection and the file it is to write with the same kinds.
     case 'outside_project':
     case 'not_a_file':
+      return failure.error.pathIsOutput ? Texts.failure.write : Texts.failure.selection;
     case 'vcs_metadata':
       return Texts.failure.selection;
     case 'cancelled':
@@ -306,3 +308,6 @@ export function binaryProblem(problem: BinaryProblem): string {
 
 /** The version of cfc the changed files and the budget of tokens came with, for a message that names it. */
 export const NEWER_CFC = CHANGES_AND_BUDGET_VERSION;
+
+/** The version of cfc that first keeps a run to its project, for a message that names it. */
+export const KEEPING_CFC = KEEP_TO_PROJECT_VERSION;

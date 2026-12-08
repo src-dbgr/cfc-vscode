@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Runs test/integration/untrusted.test.ts in a VS Code whose workspace is not trusted (Restricted
- * Mode). The test runner of VS Code (`vscode-test`) always starts with Workspace Trust switched
+ * Mode), with the cfc of bin/. The test runner of VS Code (`vscode-test`) always starts with Workspace Trust switched
  * off, which trusts everything; so this starts VS Code itself, the same one from .vscode-test/,
  * with a profile of its own that says not to ask about trust at startup.
  */
@@ -40,6 +40,21 @@ write(project, {
     'cfcLlmContext.format': 'markdown',
   }),
 });
+// And it holds a link that leads out of it, to a file of whoever opens it. (Not where a link cannot be made: on
+// Windows that takes a right a test run need not have; the test of the link then skips itself.)
+write(base, { 'elsewhere/credentials.txt': 'KEY=not-of-the-project\n' });
+write(project, { 'linked/own.txt': 'of the project\n' });
+try {
+  fs.symlinkSync(
+    path.join('..', '..', 'elsewhere', 'credentials.txt'),
+    path.join(project, 'linked', 'notes.txt'),
+  );
+  // And one in the place of a document: saved there, the document would be written to a file elsewhere.
+  fs.mkdirSync(path.join(project, 'out'));
+  fs.symlinkSync(path.join('..', '..', 'elsewhere', 'profile.txt'), path.join(project, 'out', 'context.txt'));
+} catch (error) {
+  console.warn(`No symbolic link in the test project: ${error instanceof Error ? error.message : error}`);
+}
 // A short name: VS Code keeps a socket in there, and the path of a socket has a limit of some hundred characters.
 const userData = path.join(base, 'u');
 write(userData, {

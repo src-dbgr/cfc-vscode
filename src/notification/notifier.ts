@@ -105,6 +105,17 @@ export class CfcNotifier {
     ]);
   }
 
+  /**
+   * The workspace is not trusted, and the cfc in use (one of the user's own, from before it could) cannot keep a
+   * run to its project: nothing was run.
+   */
+  untrustedUnsupported(version: string): void {
+    this.messages.show('warning', Texts.untrustedUnsupported(version, Presentation.KEEPING_CFC), [
+      this.settingsAction(Setting.CFC_PATH),
+      { title: Texts.action.manageTrust, run: () => this.prompts.manageWorkspaceTrust() },
+    ]);
+  }
+
   /** The changed files were asked for, and there is no folder and no file to tell them of. */
   noFolder(): void {
     this.messages.show('warning', Texts.noFolder);

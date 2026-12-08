@@ -11,6 +11,7 @@ import {
   compareVersions,
   Feature,
   REQUIRED_FEATURES,
+  KEEP_TO_PROJECT_VERSION,
 } from '../../../src/client/model/capabilities';
 import { CfcBinaryError, type BinaryProblem } from '../../../src/client/model/errors';
 import { FakeRunner, fixture, temporaryDirectory, write } from '../helpers';
@@ -167,6 +168,15 @@ describe('what a cfc has to be', () => {
     expect(new CfcCapabilities(verified.version.features)).toMatchObject({
       changed: true,
       tokenBudget: true,
+      // cfc 0.8.0 cannot keep to its project; the next release says that it can.
+      keepToProject: false,
+    });
+    const next = await verifyBinary(executorWith(fixture('keep-version.json')), { path: '/opt/cfc' });
+    expect(next.version.version).toBe(KEEP_TO_PROJECT_VERSION);
+    expect(new CfcCapabilities(next.version.features)).toMatchObject({
+      changed: true,
+      tokenBudget: true,
+      keepToProject: true,
     });
   });
 

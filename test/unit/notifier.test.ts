@@ -46,8 +46,15 @@ function everyMessage(): string[] {
     bytes: 10,
     tokens: { encoding: EVIL, count: 3 },
     embeddedCount: 1,
-    skippedCount: 4,
-    files: [skipped('binary'), skipped('other'), skipped('deleted')],
+    skippedCount: 7,
+    files: [
+      skipped('binary'),
+      skipped('other'),
+      skipped('deleted'),
+      skipped('link_out_of_project'),
+      skipped('special_file'),
+      skipped('vcs_metadata'),
+    ],
     warnings: [
       { kind: 'ignored_from_above', wireKind: EVIL, message: EVIL, path: EVIL_PATH },
       { kind: 'output_in_project', wireKind: EVIL, message: EVIL, path: EVIL_PATH },
@@ -74,6 +81,7 @@ function everyMessage(): string[] {
   notifier.nothingToEmbed({ emptyDirectories: [], ignoreFilesAbove: [], changed: { diff: false } });
   notifier.changesUntrusted();
   notifier.changesUnsupported(EVIL);
+  notifier.untrustedUnsupported(EVIL);
   notifier.noFolder();
   notifier.busy();
   notifier.tooLargeForClipboard(10, 20, 'plain', () => undefined);

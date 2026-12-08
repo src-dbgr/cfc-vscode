@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CachingBinaryProvider } from '../../src/client/binary/provider';
 import { CfcClient } from '../../src/client/client';
 import { CfcExecutor } from '../../src/client/exec/executor';
+import { Feature } from '../../src/client/model/capabilities';
 import { CancelledError, CfcFailedError } from '../../src/client/model/errors';
 import { DEFAULT_FILTERS } from '../../src/client/model/options';
 import type { ProgressEvent } from '../../src/client/model/results';
@@ -19,6 +20,10 @@ import { temporaryDirectory, testBinary, write } from './helpers';
  */
 const binary = testBinary();
 const git = gitIsInstalled();
+/** Whether that cfc can keep to its project (cfc 0.9.0); one that `CFC_TEST_BINARY` names may be older. */
+const keeps = binary !== undefined && featuresOf(binary).includes(Feature.KEEP_TO_PROJECT);
+/** Symbolic links and pipes are made as on Unix; on Windows a link takes a right a test run need not have. */
+const windows = process.platform === 'win32';
 
 function client(): CfcClient {
   const executor = new CfcExecutor(new NodeProcessRunner());
@@ -421,6 +426,174 @@ describe.skipIf(!binary)('cancelling a real cfc', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe('the document of an earlier run');
   });
 });
+
+// The tests below are skipped for a cfc that cannot keep to its project, which only a cfc CFC_TEST_BINARY names
+// may be. The bundled one has to say that it can: without this, a release that lost the feature, or a cfc that
+// does not answer, would skip them all and fail nothing.
+describe.skipIf(!binary || process.env.CFC_TEST_BINARY)('the bundled cfc', () => {
+  it('says that it can keep to its project', () => {
+    expect(featuresOf(binary ?? '')).toContain(Feature.KEEP_TO_PROJECT);
+    expect(keeps).toBe(true);
+  });
+});
+
+describe.skipIf(!keeps)('a real cfc that keeps to its project', () => {
+  const kept = { keepToProject: true };
+
+  /** A project somebody else made: links that lead out of it, one that stays inside, and a pipe. */
+  function prepared(): { root: string; elsewhere: string } {
+    const root = project();
+    const elsewhere = path.join(path.dirname(root), 'elsewhere');
+    write(elsewhere, { 'credentials.txt': 'KEY=not-of-the-project\n', 'more/deep.txt': 'deep-outside\n' });
+    fs.symlinkSync(path.join('..', 'elsewhere', 'credentials.txt'), path.join(root, 'notes.txt'));
+    fs.symlinkSync(path.join('..', '..', 'elsewhere', 'credentials.txt'), path.join(root, 'src', 'also.txt'));
+    fs.symlinkSync(path.join('..', 'elsewhere', 'more'), path.join(root, 'shared'));
+    fs.symlinkSync(path.join('src', 'main.rs'), path.join(root, 'inside.rs'));
+    execFileSync('mkfifo', [path.join(root, 'pipe')]);
+    return { root, elsewhere };
+  }
+
+  const directory = (root: string, more: Partial<ContextRequest> = {}): ContextRequest => ({
+    scope: { kind: 'directory', root },
+    filters: DEFAULT_FILTERS,
+    alwaysIgnore: [],
+    ...more,
+  });
+
+  it.skipIf(windows)(
+    'reads a link wherever it leads when it is not asked to keep to the project',
+    async () => {
+      const { root } = prepared();
+      // Without the pipe: a run that is not asked to keep to the project opens it, and waits.
+      fs.rmSync(path.join(root, 'pipe'));
+      const result = await new ContextGenerator(client()).render(directory(root), undefined);
+      expect(result.document).toContain('KEY=not-of-the-project');
+    },
+  );
+
+  it.skipIf(windows)(
+    'reads no link that leads out of the project and no pipe, and names each with its reason',
+    async () => {
+      const { root } = prepared();
+      const result = await new ContextGenerator(client()).render(directory(root, kept), undefined);
+      expect(result.document).toContain('fn main() {}');
+      expect(result.document).not.toContain('not-of-the-project');
+      expect(result.document).not.toContain('deep-outside');
+      const reasons = new Map(result.files.map((file) => [file.relativePath, file.skipped?.reason]));
+      expect(Object.fromEntries(reasons)).toMatchObject({
+        'notes.txt': 'link_out_of_project',
+        'src/also.txt': 'link_out_of_project',
+        shared: 'link_out_of_project',
+        pipe: 'special_file',
+      });
+      // A link that stays in the project is a file of it: embedded, and so not among the files that are named.
+      expect(reasons.has('inside.rs')).toBe(false);
+      expect(result.document).toContain('inside.rs');
+    },
+  );
+
+  it.skipIf(windows)('does so for a selected folder as well, and estimates as it runs', async () => {
+    const { root } = prepared();
+    const generator = new ContextGenerator(client());
+    const selected = request(root, ['README.md'], ['src'], kept);
+    const result = await generator.render(selected, undefined);
+    expect(result.embeddedCount).toBe(3);
+    expect(result.document).not.toContain('not-of-the-project');
+    expect(result.files).toEqual([
+      expect.objectContaining({
+        relativePath: 'src/also.txt',
+        skipped: expect.objectContaining({ reason: 'link_out_of_project' }) as unknown,
+      }),
+    ]);
+    expect(await generator.estimate(selected)).toBeGreaterThan(0);
+  });
+
+  it.skipIf(windows)('fails for a link out of the project or a pipe that is selected by name', async () => {
+    const { root } = prepared();
+    const generator = new ContextGenerator(client());
+    for (const [name, kind] of [
+      ['notes.txt', 'outside_project'],
+      ['pipe', 'not_a_file'],
+    ] as const) {
+      const failed = await generator
+        .render(request(root, ['README.md', name], [], kept), undefined)
+        .catch((error: unknown) => error);
+      expect(failed, name).toBeInstanceOf(CfcFailedError);
+      expect((failed as CfcFailedError).error, name).toMatchObject({ kind, path: path.join(root, name) });
+    }
+  });
+
+  it.skipIf(windows)(
+    'does not write the document through a link of the project that leads out of it',
+    async () => {
+      const { root, elsewhere } = prepared();
+      const generator = new ContextGenerator(client());
+      const target = path.join(elsewhere, 'profile.txt');
+      const link = path.join(root, 'context.txt');
+      fs.symlinkSync(path.join('..', 'elsewhere', 'profile.txt'), link);
+      // Where the link leads to nothing, and where it leads to a file that would be replaced.
+      for (const earlier of [undefined, 'a file of the user']) {
+        if (earlier !== undefined) fs.writeFileSync(target, earlier);
+        const failed = await generator.save(directory(root, kept), link).catch((error: unknown) => error);
+        expect(failed).toBeInstanceOf(CfcFailedError);
+        expect((failed as CfcFailedError).error).toMatchObject({
+          kind: 'outside_project',
+          path: link,
+          pathIsOutput: true,
+        });
+        expect(fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : undefined).toBe(earlier);
+      }
+      expect(fs.lstatSync(link).isSymbolicLink()).toBe(true);
+
+      // A file outside of the project is where its user wants the document: written as ever.
+      const outside = path.join(temporaryDirectory(), 'context.txt');
+      const result = await generator.save(directory(root, kept), outside);
+      expect(result.embeddedCount).toBeGreaterThan(0);
+      expect(fs.readFileSync(outside, 'utf8')).not.toContain('not-of-the-project');
+    },
+  );
+
+  it('leaves the data of a repository aside where it is named, and embeds the rest', async () => {
+    const root = project();
+    write(root, { '.git/config': '[remote "origin"]\n\turl = https://token@example.com/repo.git\n' });
+    const result = await new ContextGenerator(client()).render(
+      request(root, ['.git/config', 'README.md'], [], kept),
+      undefined,
+    );
+    expect(result.document).toContain('# Project');
+    expect(result.document).not.toContain('token@example.com');
+    expect(result.files).toEqual([
+      expect.objectContaining({
+        relativePath: '.git/config',
+        size: undefined,
+        skipped: expect.objectContaining({ reason: 'vcs_metadata' }) as unknown,
+      }),
+    ]);
+  });
+
+  it('embeds the files of a project that holds nothing of all that as a run without the option does', async () => {
+    const root = project();
+    const generator = new ContextGenerator(client());
+    const usual = await generator.render(directory(root), undefined);
+    const keeping = await generator.render(directory(root, kept), undefined);
+    expect(keeping.embeddedCount).toBe(usual.embeddedCount);
+    expect(keeping.files).toEqual(usual.files);
+    expect(keeping.document).toContain('fn main() {}');
+    expect(keeping.document).not.toContain('SECRET');
+  });
+});
+
+/** What a cfc says it can do; nothing, if it does not say. */
+function featuresOf(executable: string): string[] {
+  try {
+    const said = JSON.parse(execFileSync(executable, ['version', '--json'], { encoding: 'utf8' })) as {
+      features?: string[];
+    };
+    return said.features ?? [];
+  } catch {
+    return [];
+  }
+}
 
 function gitIsInstalled(): boolean {
   try {
