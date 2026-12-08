@@ -49,6 +49,9 @@ try {
     path.join('..', '..', 'elsewhere', 'credentials.txt'),
     path.join(project, 'linked', 'notes.txt'),
   );
+  // And one in the place of a document: saved there, the document would be written to a file elsewhere.
+  fs.mkdirSync(path.join(project, 'out'));
+  fs.symlinkSync(path.join('..', '..', 'elsewhere', 'profile.txt'), path.join(project, 'out', 'context.txt'));
 } catch (error) {
   console.warn(`No symbolic link in the test project: ${error instanceof Error ? error.message : error}`);
 }

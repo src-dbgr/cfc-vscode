@@ -168,6 +168,26 @@ describe('the JSON of cfc', () => {
     });
   });
 
+  it('tells a failure that is about the output file from one that is about the selection', () => {
+    const into = (file: string): ConcatCommand => ({ ...concat, destination: { kind: 'to_file', file } });
+    const about = (command: CfcCommand, name: string) => {
+      const output = parseOutput(command, fixture(name));
+      if (output.ok) throw new Error(`${name} is no failure`);
+      return output.error.pathIsOutput;
+    };
+    // The path of the failure is the file the run was to write, however that file was written down.
+    expect(about(into('/work/project/context.txt'), 'error-keep-output.json')).toBe(true);
+    expect(about(into('/work/project/src/../context.txt'), 'error-keep-output.json')).toBe(true);
+    expect(about(into('/work/no-such-directory/context.txt'), 'error-write.json')).toBe(true);
+    // The same kind for a file of the selection, in a run that writes elsewhere or writes no file at all.
+    expect(about(into('/work/context.txt'), 'error-keep-link.json')).toBeUndefined();
+    expect(about(into('/work/context.txt'), 'error-keep-special-file.json')).toBeUndefined();
+    expect(about(concat, 'error-keep-output.json')).toBeUndefined();
+    expect(about(plan, 'error-keep-link.json')).toBeUndefined();
+    // A failure without a path is about neither.
+    expect(about(into('/work/context.txt'), 'error-usage.json')).toBeUndefined();
+  });
+
   it('keeps the files the caller wants, and the counts of all', () => {
     const output = parseOutput(plan, fixture('plan.json'), firstFiles(2));
     if (!output.ok) throw new Error('a failure');

@@ -530,7 +530,11 @@ describe.skipIf(!keeps)('a real cfc that keeps to its project', () => {
         if (earlier !== undefined) fs.writeFileSync(target, earlier);
         const failed = await generator.save(directory(root, kept), link).catch((error: unknown) => error);
         expect(failed).toBeInstanceOf(CfcFailedError);
-        expect((failed as CfcFailedError).error).toMatchObject({ kind: 'outside_project', path: link });
+        expect((failed as CfcFailedError).error).toMatchObject({
+          kind: 'outside_project',
+          path: link,
+          pathIsOutput: true,
+        });
         expect(fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : undefined).toBe(earlier);
       }
       expect(fs.lstatSync(link).isSymbolicLink()).toBe(true);

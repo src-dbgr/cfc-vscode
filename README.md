@@ -154,7 +154,7 @@ older than 0.9.0 a run in a workspace that is not trusted does not keep to its p
     the notification names each as skipped, with the reason (link out of the project, not a file,
     repository data). A link or a pipe that is itself selected by name fails the run with a message
     that says which one it was. A document is not saved through a link of the workspace that leads
-    out of it. And only the ignore files of the repository decide what is listed: your global
+    out of it; the message then says that it was not written. And only the ignore files of the repository decide what is listed: your global
     gitignore and `.git/info/exclude` do not apply there, so name what you hide everywhere in
     `cfcLlmContext.alwaysIgnore` of your user settings.
 - **In a trusted workspace symbolic links are followed, also out of the workspace.** `cfc` reads a

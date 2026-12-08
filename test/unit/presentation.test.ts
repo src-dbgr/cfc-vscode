@@ -152,6 +152,35 @@ describe('every value of cfc has a wording', () => {
     }
   });
 
+  it('says of a file cfc refuses whether it was to be read or to be written', () => {
+    const failed = (name: string, file: string) => {
+      const output = parseOutput(
+        {
+          name: 'concat',
+          options: { root: '/work/project', filters: DEFAULT_FILTERS, treeOfSelection: false },
+          destination: { kind: 'to_file', file },
+          countTokens: true,
+        },
+        fixture(name),
+      );
+      if (output.ok) throw new Error(name);
+      return Presentation.failure(new CfcFailedError(output.error, 2));
+    };
+    // The same kind of failure (outside_project): the document through a link, and a link of the selection.
+    expect(failed('error-keep-output.json', '/work/project/context.txt')).toBe(
+      'The document was not written: The output file leads out of the project, and the run keeps to its project (--keep-to-project): /work/project/context.txt',
+    );
+    expect(failed('error-keep-link.json', '/work/context.txt')).toBe(
+      'The selection cannot be embedded: Outside the project: /work/project/notes.txt',
+    );
+    expect(failed('error-keep-special-file.json', '/work/context.txt')).toMatch(
+      /^The selection cannot be embedded: Not a file: /,
+    );
+    expect(failed('error-write.json', '/work/no-such-directory/context.txt')).toMatch(
+      /^The document was not written: Cannot write /,
+    );
+  });
+
   it('says a limit and a budget in its own words', () => {
     const tooLarge = new CfcFailedError(
       { kind: 'output_too_large', wireKind: 'output_too_large', message: 'm', limit: 8 * 1024 * 1024 },

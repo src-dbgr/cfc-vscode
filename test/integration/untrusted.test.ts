@@ -57,6 +57,21 @@ describe('the extension in a workspace that is not trusted', () => {
     assert.match(recorder.message.text, /^The selection cannot be embedded: Outside the project: /);
   });
 
+  it('does not save a document through a link that leads out of the workspace, and says that it was not written', async function () {
+    const link = uri(root, 'out', 'context.txt').fsPath;
+    if (!fs.lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) this.skip();
+
+    recorder.saveTarget = link;
+    await fromExplorer(Command.SAVE_AS, uri(root, 'src'));
+    assert.match(
+      recorder.message.text,
+      /^The document was not written: The output file leads out of the project/,
+    );
+    // Nothing was written where the link leads, and the link is as it was.
+    assert.equal(fs.existsSync(link), false);
+    assert.equal(fs.lstatSync(link).isSymbolicLink(), true);
+  });
+
   for (const command of COMMANDS_THAT_RUN_GIT) {
     it(`does not tell the changed files (${command}): nothing is copied, nothing is asked`, async () => {
       recorder.revision = 'main';
