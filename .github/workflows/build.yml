@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A release is checked and packaged by these jobs, and by no copy of them: release.yml calls this
+  # workflow and publishes the artifact `vsix` it uploads.
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 
-# This workflow builds and tests. It publishes nothing and has no secret.
+# This workflow builds and tests. It publishes nothing and has no secret; release.yml is what publishes.
 #
 # The actions are pinned by commit: a tag can be moved, a commit cannot. The comment names the release
 # the commit is; to update one, take the commit of the new release tag
