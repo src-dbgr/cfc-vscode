@@ -80,19 +80,23 @@
       "explorer/context": [
         {
           "command": "cfcLlmContext.copy",
-          "group": "6_copypath@80"
+          "group": "6_copypath@80",
+          "when": "resourceScheme == file || resourceScheme == vscode-remote"
         },
         {
           "command": "cfcLlmContext.saveAs",
-          "group": "6_copypath@81"
+          "group": "6_copypath@81",
+          "when": "resourceScheme == file || resourceScheme == vscode-remote"
         },
         {
           "command": "cfcLlmContext.copyChanged",
-          "group": "6_copypath@82"
+          "group": "6_copypath@82",
+          "when": "resourceScheme == file || resourceScheme == vscode-remote"
         },
         {
           "command": "cfcLlmContext.copyChangedSince",
-          "group": "6_copypath@83"
+          "group": "6_copypath@83",
+          "when": "resourceScheme == file || resourceScheme == vscode-remote"
         }
       ]
     },
@@ -177,15 +181,6 @@
       }
     }
   },
-  "files": [
-    "dist/extension.js",
-    "bin/**",
-    "images/icon.png",
-    "package.nls.json",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE"
-  ],
   "scripts": {
     "fetch-cfc": "node scripts/fetch-cfc.mjs",
     "build": "node esbuild.mjs --production",
@@ -195,7 +190,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test:unit": "vitest run",
-    "test:integration": "npm run build && npm run build:tests && vscode-test",
+    "test:integration": "npm run build && npm run build:tests && vscode-test && node scripts/test-untrusted.mjs",
     "test": "npm run fetch-cfc && npm run test:unit && npm run test:integration",
     "check": "npm run typecheck && npm run lint && npm run test",
     "vscode:prepublish": "node scripts/prepublish.mjs",
@@ -212,6 +207,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
+    "mocha": "11.8.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

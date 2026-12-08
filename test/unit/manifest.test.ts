@@ -1,9 +1,13 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MAX_DOCUMENT_BYTES } from '../../src/client/exec/executor';
+import { CHANGES_AND_BUDGET_VERSION, MINIMUM_VERSION } from '../../src/client/model/capabilities';
 import { FORMATS } from '../../src/client/model/options';
+import { parseSize } from '../../src/context/textParsing';
 import { Command, COMMANDS_THAT_RUN_GIT, EXTENSION_ID, Setting, settingId } from '../../src/ids';
-import { settingsFrom } from '../../src/settings/settings';
+import * as Presentation from '../../src/presentation/presentation';
+import { DEFAULT_MAX_CLIPBOARD_BYTES, settingsFrom } from '../../src/settings/settings';
 import { REPOSITORY_ROOT } from './helpers';
 
 interface Manifest {
@@ -13,7 +17,7 @@ interface Manifest {
   license: string;
   main: string;
   icon: string;
-  files: string[];
+  files?: string[];
   engines: { vscode: string };
   activationEvents: string[];
   extensionKind: string[];
@@ -69,8 +73,10 @@ describe('the manifest', () => {
       Command.COPY_CHANGED,
       Command.COPY_CHANGED_SINCE,
     ]);
-    // No condition on the kind of resource: a file, a folder, and several of them.
-    expect(menu.every((item) => item.when === undefined)).toBe(true);
+    // No condition on the kind of resource (a file, a folder, several of them), only on where it is: on a
+    // file system cfc can read, that of this machine or of the machine the window is connected to.
+    for (const item of menu)
+      expect(item.when).toBe('resourceScheme == file || resourceScheme == vscode-remote');
   });
 
   it('is activated by its commands and by nothing else', () => {
@@ -95,15 +101,21 @@ describe('the manifest', () => {
   });
 
   it('packages the bundle, the cfc and the texts, and nothing of the sources', () => {
-    expect(manifest.files.sort()).toEqual([
-      'CHANGELOG.md',
-      'LICENSE',
-      'README.md',
-      'bin/**',
-      'dist/extension.js',
-      'images/icon.png',
-      'package.nls.json',
+    const patterns = read('.vscodeignore')
+      .split('\n')
+      .filter((line) => line.trim() !== '' && !line.startsWith('#'));
+    // Everything is left out, and then what a package holds is named.
+    expect(patterns).toEqual([
+      '**',
+      '!dist/extension.js',
+      '!bin/**',
+      '!images/icon.png',
+      '!package.nls.json',
+      '!README.md',
+      '!CHANGELOG.md',
+      '!LICENSE',
     ]);
+    expect(manifest.files).toBeUndefined();
   });
 });
 
@@ -169,6 +181,45 @@ describe('the settings of the manifest', () => {
     for (const text of ['', '8M', '512K', '1G', '8 MiB', '1048576'])
       expect(clipboard.test(text), text).toBe(true);
     for (const text of ['8T', '1.5M', 'M']) expect(clipboard.test(text), text).toBe(false);
+  });
+});
+
+describe('the numbers the texts name', () => {
+  const readme = read('README.md');
+  const text = (key: string) => nls[key] ?? '';
+
+  it('are the oldest cfc, and the cfc of the changed files and the budget', () => {
+    expect(text('configuration.cfcPath.description')).toContain(`(${MINIMUM_VERSION} or newer)`);
+    expect(text('configuration.tokenBudget.description')).toContain(
+      `Needs cfc ${CHANGES_AND_BUDGET_VERSION} or newer.`,
+    );
+    expect(readme).toContain(`Any \`cfc\` from ${MINIMUM_VERSION} on works.`);
+    expect(readme).toContain(`With a \`cfc\` older than ${CHANGES_AND_BUDGET_VERSION} `);
+    // No other version of cfc is named: the one that is bundled is in cfc-binaries.json alone.
+    const named = new Set(
+      [...(readme + JSON.stringify(nls)).matchAll(/\b0\.\d+\.\d+\b/g)].map((match) => match[0]),
+    );
+    expect([...named].sort()).toEqual([MINIMUM_VERSION, CHANGES_AND_BUDGET_VERSION].sort());
+  });
+
+  it('are the limits of the clipboard', () => {
+    const most = Presentation.size(MAX_DOCUMENT_BYTES);
+    const usual = Presentation.size(DEFAULT_MAX_CLIPBOARD_BYTES);
+    expect(text('configuration.maxClipboardSize.description')).toContain(`(${most})`);
+    expect(readme).toContain(`(${usual} by default, and never more than ${most}`);
+    expect(readme).toContain(`empty for ${most}.`);
+    expect(properties[settingId(Setting.MAX_CLIPBOARD_SIZE)]?.default).toBe('8M');
+    expect(parseSize('8M')).toBe(DEFAULT_MAX_CLIPBOARD_BYTES);
+  });
+
+  it('are the oldest VS Code, and the platforms a package is built for', () => {
+    const [, major, minor] = /^\^(\d+)\.(\d+)\./.exec(manifest.engines.vscode) ?? [];
+    expect(readme).toContain(`VS Code ${major}.${minor} or newer`);
+    const pins = JSON.parse(read('cfc-binaries.json')) as { targets: Record<string, { rustTarget: string }> };
+    for (const [target, pinned] of Object.entries(pins.targets)) {
+      expect(readme, target).toContain(`| \`${target}\``);
+      expect(readme, target).toContain(`\`${pinned.rustTarget}\``);
+    }
   });
 });
 

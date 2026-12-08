@@ -1,0 +1,12 @@
+# A package holds the bundle, the cfc of its platform (none in the universal one), the texts of the
+# manifest, the icon and what a reader is shown, and nothing of the sources. vsce adds package.json
+# itself. (Not the "files" of package.json: vsce refuses a pattern there that matches nothing, and
+# there is no bin/ for the universal package.)
+**
+!dist/extension.js
+!bin/**
+!images/icon.png
+!package.nls.json
+!README.md
+!CHANGELOG.md
+!LICENSE
