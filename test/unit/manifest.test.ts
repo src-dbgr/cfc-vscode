@@ -2,7 +2,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAX_DOCUMENT_BYTES } from '../../src/client/exec/executor';
-import { CHANGES_AND_BUDGET_VERSION, MINIMUM_VERSION } from '../../src/client/model/capabilities';
+import {
+  CHANGES_AND_BUDGET_VERSION,
+  KEEP_TO_PROJECT_VERSION,
+  MINIMUM_VERSION,
+} from '../../src/client/model/capabilities';
 import { FORMATS } from '../../src/client/model/options';
 import { parseSize } from '../../src/context/textParsing';
 import { Command, COMMANDS_THAT_RUN_GIT, EXTENSION_ID, Setting, settingId } from '../../src/ids';
@@ -188,18 +192,28 @@ describe('the numbers the texts name', () => {
   const readme = read('README.md');
   const text = (key: string) => nls[key] ?? '';
 
-  it('are the oldest cfc, and the cfc of the changed files and the budget', () => {
+  it('are the oldest cfc, the cfc of the changed files and the budget, and the cfc that keeps to its project', () => {
     expect(text('configuration.cfcPath.description')).toContain(`(${MINIMUM_VERSION} or newer)`);
     expect(text('configuration.tokenBudget.description')).toContain(
       `Needs cfc ${CHANGES_AND_BUDGET_VERSION} or newer.`,
     );
     expect(readme).toContain(`Any \`cfc\` from ${MINIMUM_VERSION} on works.`);
     expect(readme).toContain(`With a \`cfc\` older than ${CHANGES_AND_BUDGET_VERSION} `);
+    expect(readme).toContain(`(\`cfc --keep-to-project\`, with cfc ${KEEP_TO_PROJECT_VERSION} or newer)`);
+    expect(readme).toContain(
+      `older than ${KEEP_TO_PROJECT_VERSION} a run in a workspace that is not trusted`,
+    );
+    expect(readme).toContain(`that is older than ${KEEP_TO_PROJECT_VERSION} cannot keep to its project`);
+    expect(text('capabilities.untrustedWorkspaces.description')).toContain(
+      `(cfc ${KEEP_TO_PROJECT_VERSION} or newer)`,
+    );
     // No other version of cfc is named: the one that is bundled is in cfc-binaries.json alone.
     const named = new Set(
       [...(readme + JSON.stringify(nls)).matchAll(/\b0\.\d+\.\d+\b/g)].map((match) => match[0]),
     );
-    expect([...named].sort()).toEqual([MINIMUM_VERSION, CHANGES_AND_BUDGET_VERSION].sort());
+    expect([...named].sort()).toEqual(
+      [MINIMUM_VERSION, CHANGES_AND_BUDGET_VERSION, KEEP_TO_PROJECT_VERSION].sort(),
+    );
   });
 
   it('are the limits of the clipboard', () => {

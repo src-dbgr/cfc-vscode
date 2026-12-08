@@ -4,7 +4,7 @@
   "command.saveAs.title": "Save LLM Context As…",
   "command.copyChanged.title": "Copy Changed Files as LLM Context",
   "command.copyChangedSince.title": "Copy Changes Since… as LLM Context",
-  "capabilities.untrustedWorkspaces.description": "Copying and saving a selection work in a workspace that is not trusted. The two commands on changed files are off there: for them cfc starts git, and git runs the filters the repository configures. What the workspace says about ignore files is not applied either.",
+  "capabilities.untrustedWorkspaces.description": "Copying and saving a selection work in a workspace that is not trusted, and read nothing outside of it: a symbolic link that leads out of the workspace is left aside (cfc 0.9.0 or newer). The two commands on changed files are off there: for them cfc starts git, and git runs the filters the repository configures. What the workspace says about ignore files is not applied either.",
   "capabilities.virtualWorkspaces.description": "cfc reads files from disk, so the extension needs a workspace on a file system.",
   "configuration.title": "CFC LLM Context",
   "configuration.format.description": "The layout of a document.",

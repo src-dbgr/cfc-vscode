@@ -130,7 +130,9 @@ in.
 Any `cfc` from 0.7.0 on works. The extension asks it `cfc version --json` before its first use and
 goes by what it says it can do. One that is too old, or is no `cfc`, is refused with a message
 that says what is wrong. With a `cfc` older than 0.8.0 the two commands on changed files say that
-they need a newer one, and a token budget is not applied, which the notification says.
+they need a newer one, and a token budget is not applied, which the notification says. With a `cfc`
+older than 0.9.0 a run in a workspace that is not trusted does not keep to its project (see
+[Security and Workspace Trust](#security-and-workspace-trust)).
 
 ## Security and Workspace Trust
 
@@ -146,14 +148,29 @@ they need a newer one, and a token budget is not applied, which the notification
     ignore files name is the repository's own doing, there as everywhere.)
   - Copying and saving a selection are available: they start no program but `cfc`, which only
     reads files.
-- **Symbolic links are followed, also out of the workspace, also in Restricted Mode.** `cfc` reads
-  a link to a file wherever it leads. A repository that holds `notes.txt -> ~/.aws/credentials`
-  gets the content of that file into a document of the folder the link lies in, and neither the
-  ignore files nor Restricted Mode prevent that. **Look at a document of a repository you do not
-  trust before you paste it anywhere.** (A link to a directory is not followed, and a link into
-  `.git` is left out.) An option of `cfc` that keeps a run to its project is being built; the
-  extension is prepared to set it in a workspace that is not trusted as soon as the `cfc` in use
-  has it.
+  - **Every run keeps to its project** (`cfc --keep-to-project`, with cfc 0.9.0 or newer): it
+    reads nothing but regular files inside the folder it runs on. A symbolic link that leads out of
+    it is not read, and neither is what is no file (a named pipe, a device) or anything of `.git`;
+    the notification names each as skipped, with the reason (link out of the project, not a file,
+    repository data). A link or a pipe that is itself selected by name fails the run with a message
+    that says which one it was. A document is not saved through a link of the workspace that leads
+    out of it. And only the ignore files of the repository decide what is listed: your global
+    gitignore and `.git/info/exclude` do not apply there, so name what you hide everywhere in
+    `cfcLlmContext.alwaysIgnore` of your user settings.
+- **In a trusted workspace symbolic links are followed, also out of the workspace.** `cfc` reads a
+  link to a file wherever it leads: a repository that holds `notes.txt -> ~/.aws/credentials` gets
+  the content of that file into a document of the folder the link lies in, and the ignore files do
+  not prevent that. (A link to a directory is not followed, and a link into `.git` is left out.)
+  That is what trusting a workspace means here; a repository somebody else made is better opened
+  in Restricted Mode.
+- **A `cfc` of your own that is older than 0.9.0 cannot keep to its project**, and is not asked to:
+  with it links are followed in Restricted Mode as well, and neither the ignore files nor Restricted
+  Mode prevent that. **Look at such a document of a repository you do not trust before you paste it
+  anywhere**, or clear `cfcLlmContext.cfcPath` to use the bundled `cfc`.
+- **What keeping to the project is not.** It bounds what `cfc` reads and writes. Everything inside
+  the folder is still read if it is listed or selected (a `.env` that no ignore file hides), a file
+  may hold text that instructs the model that reads the document, and a hard link to a file
+  elsewhere is a file of the folder, to `cfc` as to every other program.
 - **A notification shows text, never a link from a file.** Whatever a file name, a path, a
   revision or a message of `cfc` holds is shown as text: it cannot become a link that runs a
   command, and characters that do not show are written out.

@@ -70,7 +70,8 @@ extension has none, on purpose: the bundled `cfc` is newer, and each fallback is
 `cfc`'s logic rebuilt in the front end (choosing the repository as the root, expanding folders with
 a plan).
 
-`changed` and `token_budget` (cfc 0.8.0) are asked for where they are used. They have no fallback
+`changed` and `token_budget` (cfc 0.8.0) and `keep_to_project` (cfc 0.9.0, see
+[Links out of the project](#links-out-of-the-project)) are asked for where they are used. They have no fallback
 either: the extension neither asks git what has changed nor counts tokens to choose files. With a
 `cfc` of the user's own that lacks them, the commands on changed files say so, with the version in
 use and the way to the settings, and a token budget is not applied, which the notification of the
@@ -187,13 +188,27 @@ every message the notifier has.
 ### Links out of the project
 
 `cfc` reads a symbolic link to a file wherever it leads. A repository that holds
-`notes.txt -> ~/.aws/credentials` gets that file into a document of the folder the link lies in,
-also in a workspace that is not trusted; the README says so. The MCP server of `cfc` keeps to its
-project, and an option that makes the command line do the same is being built. The extension is
-ready for it: `CfcCapabilities.keepToProject` reads the feature `keep_to_project`,
-`ContextRequestResolver` asks for it where the `cfc` in use has it and the workspace is not
-trusted, and `argumentsOf` writes `--keep-to-project`. Both names are those the option is being
-built under and are to be confirmed when it is released; they are in one place each.
+`notes.txt -> ~/.aws/credentials` gets that file into a document of the folder the link lies in.
+That suits a project of one's own, and is what a run in a trusted workspace does. In a workspace
+that is not trusted every run is one that keeps to its project (`--keep-to-project`, cfc 0.9.0:
+nothing but regular files inside the root is read, and the document is not written through a link
+of the root that leads out of it), as the documentation of `cfc` asks of an editor integration.
+
+The decision is made in one place and passed on as a value: `ContextRequestResolver` sets
+`keepToProject` of the request where the workspace is not trusted and
+`CfcCapabilities.keepToProject` says that the `cfc` in use has the feature `keep_to_project`;
+`optionsOf` hands it to every run a request is made of (the estimate, the document, both runs of a
+save), and `argumentsOf` writes the option. The two names are in one place each (`Feature`, `Cli`).
+What such a run leaves aside comes back as files that are skipped (`link_out_of_project`,
+`special_file`, `vcs_metadata`), which the notification names like every other, as text.
+
+A `cfc` without the feature does not know the option and would end with a usage error, so it is
+not told; with it a link is read in a workspace that is not trusted as well. That is only ever a
+`cfc` of the user's own (the bundled one has the feature), a setting no workspace can make, and
+the README says it. The JetBrains plugin decides the same way. The two commands on changed files
+stay off in a workspace that is not trusted, also with a `cfc` that keeps to its project: its git
+runs no filter then, but it still follows the configuration inside a `.git` somebody else may have
+prepared.
 
 ### The bundled binary
 
@@ -231,11 +246,11 @@ npm run package                             # the packages of every platform, an
 against its SHA-256; an archive that does not match stops the build and is not kept. Press F5 in
 VS Code to run the extension from the sources.
 
-| Kind        | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | `test/unit`, with vitest, in plain Node: arguments from options; JSON and progress parsing of outputs captured from a real `cfc` (`test/fixtures/capture.sh` regenerates them), plus what a later `cfc` may add; the process runner against real processes (arguments as they are, limits, cancellation, a process that ignores the request to end, one whose child holds its pipes); the executor, verifier, resolver and cache; roots and scopes on directories laid out on disk; the suggested branch, also from repositories made to mislead; the use cases with fakes around them (clipboard untouched without a file, several roots, too large, budget, trust, an older `cfc`); every text; the manifest against the code; the layering; the build (a wrong checksum stops it).                               |
-| Against cfc | `test/unit/cfc.integration.test.ts`: the client and the generator against the real `cfc` of `bin/` (or `CFC_TEST_BINARY`) on temporary projects: a selection, ignore files above the root, an ignored folder, the changed files of a repository made with git, a budget, too large, odd file names, cancellation while a file is written (nothing left behind). Skipped where no `cfc` is pinned for the machine.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Integration | `test/integration`, with `@vscode/test-cli`, inside a VS Code of its own with a profile of its own: activation by the first command, each command from the Explorer's arguments to the clipboard and the notification, settings per folder, a multi-root workspace, a custom executable that is no `cfc`, a file name written like a link. A third run (`scripts/test-untrusted.mjs`) starts VS Code in Restricted Mode, which its test runner cannot: the commands on changed files do nothing there, a selection is copied, and the workspace's values of the restricted settings are not applied. The clipboard, the messages and the dialogs are replaced by recorders through what `activate` returns, so a test run never writes the clipboard of whoever runs it. `VSCODE_TEST_VERSION` chooses the VS Code. |
+| Kind        | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `test/unit`, with vitest, in plain Node: arguments from options; JSON and progress parsing of outputs captured from a real `cfc` (`test/fixtures/capture.sh` regenerates them), plus what a later `cfc` may add; the process runner against real processes (arguments as they are, limits, cancellation, a process that ignores the request to end, one whose child holds its pipes); the executor, verifier, resolver and cache; roots and scopes on directories laid out on disk; the suggested branch, also from repositories made to mislead; the use cases with fakes around them (clipboard untouched without a file, several roots, too large, budget, trust, an older `cfc`); every text; the manifest against the code; the layering; the build (a wrong checksum stops it).                                                                                                           |
+| Against cfc | `test/unit/cfc.integration.test.ts`: the client and the generator against the real `cfc` of `bin/` (or `CFC_TEST_BINARY`) on temporary projects: a selection, ignore files above the root, an ignored folder, the changed files of a repository made with git, a budget, a run that keeps to its project (links out of it, a pipe, the data of a repository, a document that is not written through a link; the links and the pipe not on Windows), too large, odd file names, cancellation while a file is written (nothing left behind). Skipped where no `cfc` is pinned for the machine.                                                                                                                                                                                                                                                                                                    |
+| Integration | `test/integration`, with `@vscode/test-cli`, inside a VS Code of its own with a profile of its own: activation by the first command, each command from the Explorer's arguments to the clipboard and the notification, settings per folder, a multi-root workspace, a custom executable that is no `cfc`, a file name written like a link. A third run (`scripts/test-untrusted.mjs`) starts VS Code in Restricted Mode, which its test runner cannot: the commands on changed files do nothing there, a selection is copied, a link that leads out of the workspace is not read and is named as skipped, and the workspace's values of the restricted settings are not applied. The clipboard, the messages and the dialogs are replaced by recorders through what `activate` returns, so a test run never writes the clipboard of whoever runs it. `VSCODE_TEST_VERSION` chooses the VS Code. |
 
 ## Versions
 
