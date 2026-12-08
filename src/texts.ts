@@ -6,7 +6,12 @@
  * A message of VS Code is one line of plain text with a few buttons: each of these says the
  * essence first, and what needs more room is a button or in the README.
  */
+/** How a whole number is written, everywhere: `1,234,567`. */
 const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+export function formatInteger(number: number): string {
+  return integer.format(number);
+}
 
 function files(count: number): string {
   return count === 0 ? 'No files' : count === 1 ? '1 file' : `${integer.format(count)} files`;
@@ -125,7 +130,7 @@ export const Texts = {
     customNotFound: (path: string) => `No cfc at the configured path: ${path}`,
     customNotExecutable: (path: string) => `The configured cfc may not be executed: ${path}`,
     unsupportedPlatform: (platform: string, arch: string) =>
-      `This package of the extension holds no cfc for ${platform} (${arch}). Install cfc and set its path in the settings.`,
+      `This package of the extension holds no cfc for ${platform} (${arch}). Install cfc and set its path in the setting cfcLlmContext.cfcPath.`,
     bundleMissing: (expectedAt: string) =>
       `The bundled cfc is missing (${expectedAt}). Reinstall the extension, or set the path of a cfc in the settings.`,
     installFailed: (detail: string) =>

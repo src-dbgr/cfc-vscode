@@ -12,7 +12,7 @@ import {
 import type { ChangedFiles } from '../client/model/options';
 import type { CfcWarning, ConcatResult, ProgressEvent, Skipped } from '../client/model/results';
 import { formatTokens } from '../context/textParsing';
-import { Texts } from '../texts';
+import { formatInteger, Texts } from '../texts';
 
 /*
  * How the values of the client are worded for a person: the one place that maps a skip reason, an
@@ -20,7 +20,6 @@ import { Texts } from '../texts';
  * so it says the same everywhere.
  */
 
-const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const SIZE_UNITS: readonly (readonly [number, string])[] = [
   [2 ** 10, 'KiB'],
@@ -47,7 +46,39 @@ export function size(bytes: number): string {
 }
 
 export function count(number: number): string {
-  return integer.format(number);
+  return formatInteger(number);
+}
+
+/**
+ * A text as VS Code shows it and nothing else: **every text the extension shows passes through
+ * here**, because parts of it are not the extension's own. A file name, a path, a message of cfc
+ * or of the system, a revision, a line of standard error: somebody else wrote them, perhaps to be
+ * shown.
+ *
+ * - VS Code turns `[text](command:…)` in a notification into a link that runs a command when it
+ *   is clicked (and `https:` and `file:` likewise). A zero-width space after every `]` leaves the
+ *   text as it reads and takes the link away, also where the two halves come from two parts of a
+ *   message.
+ * - A control character (a line feed in a file name) and a character that does not show or turns
+ *   the direction of the text (U+202E shows `exe.png` as `gnp.exe`) are written as what they are,
+ *   as cfc writes them in its tree.
+ *
+ * Applying it twice changes nothing more.
+ */
+export function plain(text: string): string {
+  return text
+    .replace(/(?<!\])\u200b|[\p{Cc}\u2028\u2029]|(?!\u200b)\p{Cf}/gu, visible)
+    .replace(/\](?!\u200b)/g, ']\u200b');
+}
+
+function visible(character: string): string {
+  const short: Record<string, string> = { '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+  return short[character] ?? `\\u{${(character.codePointAt(0) ?? 0).toString(16)}}`;
+}
+
+/** Something went wrong that is no failure of cfc: a defect of the extension, said rather than swallowed. */
+export function unexpected(error: unknown): string {
+  return plain(`${Texts.failure.unexpected}: ${error instanceof Error ? error.message : String(error)}`);
 }
 
 /** A number of tokens somebody chose (a budget), as it is typed where that is shorter: `100k`, `1M`, else `99,500`. */
@@ -166,6 +197,11 @@ export function summary(result: ConcatResult): string {
 
 /** What a run is doing, for its progress. `undefined` for an event that changes nothing of what is shown. */
 export function progress(event: ProgressEvent): { message: string; fraction?: number } | undefined {
+  const shown = progressOf(event);
+  return shown && { ...shown, message: plain(shown.message) };
+}
+
+function progressOf(event: ProgressEvent): { message: string; fraction?: number } | undefined {
   switch (event.event) {
     case 'scan':
       return { message: Texts.progress.scanning(count(event.entries)) };
