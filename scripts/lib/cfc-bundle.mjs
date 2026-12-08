@@ -29,11 +29,14 @@ export const LICENSE_FILES = /** @type {const} */ ({
 });
 
 /**
- * @typedef {{ rustTarget: string, archive: 'tar.gz' | 'zip', sha256: string }} PinnedTarget
+ * @typedef {{ rustTarget: string, archive: 'tar.gz' | 'zip', sha256: string, hosts: string[] }} PinnedTarget
  * @typedef {{ version: string, baseUrl: string, targets: Record<string, PinnedTarget> }} Pins
  * @typedef {{ data: Buffer, mode: number }} ArchiveEntry
  * @typedef {(url: string) => Promise<Buffer>} Download
  */
+
+/** As long as the download of one archive may take. */
+const DOWNLOAD_TIMEOUT_MS = 120_000;
 
 /** An archive that is not the one that was pinned. The build stops. */
 export class ChecksumMismatchError extends Error {
@@ -92,7 +95,7 @@ export function parsePins(text) {
  * @returns {PinnedTarget}
  */
 export function pinnedTarget(pins, target) {
-  const pinned = pins.targets[target];
+  const pinned = Object.hasOwn(pins.targets, target) ? pins.targets[target] : undefined;
   if (!pinned) {
     throw new Error(
       `No cfc is pinned for the target '${target}'. Pinned: ${Object.keys(pins.targets).join(', ')}`,
@@ -136,7 +139,7 @@ export function verifyChecksum(name, bytes, expected) {
 
 /** @type {Download} */
 async function download(url) {
-  const response = await fetch(url, { redirect: 'follow' });
+  const response = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return Buffer.from(await response.arrayBuffer());
 }
@@ -173,6 +176,21 @@ export async function obtainArchive(pins, target, options = {}) {
 }
 
 /**
+ * Files are taken out of an archive by the last name of their path. Two files of one name in
+ * different directories would make that ambiguous: the archive is then not what a release of cfc
+ * is, and nothing is taken from it.
+ *
+ * @param {Map<string, ArchiveEntry>} entries
+ * @param {string} name the path of the file in the archive
+ * @param {ArchiveEntry} entry
+ */
+function add(entries, name, entry) {
+  const base = path.posix.basename(name);
+  if (entries.has(base)) throw new Error(`The archive holds two files named ${base}`);
+  entries.set(base, entry);
+}
+
+/**
  * The regular files of a `.tar.gz`, by the last name of their path.
  *
  * @param {Uint8Array} bytes
@@ -193,10 +211,7 @@ export function readTarGz(bytes) {
     if (type === '0' || type === '') {
       const prefix = text(offset + 345, offset + 500);
       const mode = parseInt(text(offset + 100, offset + 108).trim() || '0', 8);
-      entries.set(path.posix.basename(prefix ? `${prefix}/${name}` : name), {
-        data: Buffer.from(data),
-        mode,
-      });
+      add(entries, prefix ? `${prefix}/${name}` : name, { data: Buffer.from(data), mode });
     }
     offset += 512 + Math.ceil(size / 512) * 512;
   }
@@ -233,10 +248,7 @@ export function readZip(bytes) {
     const raw = zip.subarray(dataStart, dataStart + compressedSize);
     if (method !== 0 && method !== 8)
       throw new Error(`${name}: compression method ${method} is not supported`);
-    entries.set(path.posix.basename(name), {
-      data: method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw),
-      mode: 0o644,
-    });
+    add(entries, name, { data: method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw), mode: 0o644 });
   }
   return entries;
 }
@@ -266,7 +278,7 @@ function normalized(bytes) {
  * @param {Pins} pins
  * @param {string} target
  * @param {{ binDirectory?: string, cacheDirectory?: string, licensesDirectory?: string | null, download?: Download }} [options]
- * @returns {Promise<{ executable: string, version: string, target: string }>}
+ * @returns {Promise<{ executable: string, version: string, target: string, hosts: string[] }>}
  */
 export async function installBundle(pins, target, options = {}) {
   const { binDirectory = BIN_DIRECTORY, licensesDirectory = LICENSES_DIRECTORY } = options;
@@ -299,14 +311,14 @@ export async function installBundle(pins, target, options = {}) {
   for (const name of Object.keys(LICENSE_FILES)) {
     await fs.writeFile(path.join(binDirectory, name), take(name), { mode: 0o644 });
   }
-  const manifest = { version: pins.version, target, executable };
+  const manifest = { version: pins.version, target, executable, hosts: pinned.hosts };
   await fs.writeFile(path.join(binDirectory, BUNDLE_MANIFEST), JSON.stringify(manifest, null, 2) + '\n');
   return manifest;
 }
 
 /**
- * The target of the machine the build runs on, as `vsce package --target` names it; for Windows
- * on arm64 the x64 one, which its emulation runs.
+ * The target of the machine the build runs on: the first one whose cfc runs there, as its `hosts`
+ * say.
  *
  * @param {Pins} pins
  * @param {{ platform?: string, arch?: string }} [host]
@@ -314,17 +326,28 @@ export async function installBundle(pins, target, options = {}) {
  */
 export function hostTarget(pins, host = {}) {
   const { platform = process.platform, arch = process.arch } = host;
-  const exact = `${platform}-${arch}`;
-  if (pins.targets[exact]) return exact;
-  if (platform === 'win32' && arch === 'arm64' && pins.targets['win32-x64']) return 'win32-x64';
-  return undefined;
+  return Object.keys(pins.targets).find((target) =>
+    pins.targets[target]?.hosts.includes(`${platform}-${arch}`),
+  );
+}
+
+/** The package without a cfc: what VS Code installs where there is no package of the platform. */
+export const UNIVERSAL = 'universal';
+
+/**
+ * Empties `bin/`: the universal package holds no cfc, and says so when it is asked for one.
+ *
+ * @param {string} [binDirectory]
+ */
+export async function removeBundle(binDirectory = BIN_DIRECTORY) {
+  await fs.rm(binDirectory, { recursive: true, force: true });
 }
 
 /**
  * What `bin/` holds at the moment, if anything.
  *
  * @param {string} [binDirectory]
- * @returns {Promise<{ version: string, target: string, executable: string } | undefined>}
+ * @returns {Promise<{ version: string, target: string, executable: string, hosts?: string[] } | undefined>}
  */
 export async function installedBundle(binDirectory = BIN_DIRECTORY) {
   try {

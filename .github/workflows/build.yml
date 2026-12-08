@@ -74,7 +74,14 @@ jobs:
         shell: bash
         run: |
           for vsix in dist/vsix/*.vsix; do
-            case "$vsix" in *win32*) name=cfc.exe ;; *) name=cfc ;; esac
+            case "$vsix" in
+              *-universal-*)
+                # The package for every other platform holds no cfc at all.
+                if unzip -Z1 "$vsix" | grep -q '^extension/bin/'; then echo "::error::$vsix holds a bin/"; exit 1; fi
+                continue ;;
+              *win32*) name=cfc.exe ;;
+              *) name=cfc ;;
+            esac
             unzip -Z "$vsix" "extension/bin/$name" | grep -E '^-rwx' || { echo "::error::$vsix: no executable bin/$name"; exit 1; }
             target="$(unzip -p "$vsix" extension/bin/cfc-bundle.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).target')"
             case "$vsix" in *"-$target-"*) ;; *) echo "::error::$vsix holds the cfc of $target"; exit 1 ;; esac
