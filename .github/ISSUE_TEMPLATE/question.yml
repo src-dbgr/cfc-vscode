@@ -1,0 +1,17 @@
+name: Question
+description: How something works, or whether it is meant to work that way
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [README](https://github.com/src-dbgr/cfc-vscode#readme) says what is embedded, what the
+        settings do and what a workspace that is not trusted can do. A question about `cfc` at a
+        shell belongs to [cfc](https://github.com/src-dbgr/context-file-concat/issues).
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you want to know, and what you tried or read so far. The versions of the extension and of VS Code help if it is about something you saw.
+    validations:
+      required: true
