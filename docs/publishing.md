@@ -45,6 +45,12 @@ there).
    file: a workflow that is renamed, or a publishing job that moves into another file, is refused
    until the policy says so too.
 
+4. **A ruleset for the tags** of the repository (**Settings | Rules | Rulesets**, target: tags,
+   pattern `v*`): restrict creating, updating and deleting to the owner. Whoever can push a tag
+   `v*` can publish, so this is the control that counts. The workflow also refuses a tag whose
+   commit is not on `main`, but that check is part of the tagged commit itself and holds only for
+   a commit that still has it.
+
 ## 3. The namespace on Open VSX (once)
 
 VS Code forks (VSCodium, Cursor, Windsurf, Theia, Gitpod) install from <https://open-vsx.org>, not
@@ -90,8 +96,9 @@ from the Marketplace.
    ```
 
    That starts `release.yml`, and each of its steps runs only when the one before it succeeded:
-   1. The tag has to be `v` and the version of `package.json`, and the changelog has to have a
-      section for that version. Otherwise the run ends here, before anything is built.
+   1. The commit of the tag has to be on `main`, the tag has to be `v` and the version of
+      `package.json`, and the changelog has to have a section for that version. Otherwise the run
+      ends here, before anything is built.
    2. Everything `build.yml` does, which the release calls and does not copy: typecheck, lint, unit
       and integration tests on Linux, macOS and Windows, the integration tests in the oldest VS
       Code, then `npm run package` and the check that each package holds the `cfc` of its platform.
@@ -101,8 +108,15 @@ from the Marketplace.
    4. A GitHub release of the tag, with every package attached (the README points there for
       installing from a file) and the section of the changelog as its text.
 
-   A run that failed after some packages were uploaded can be run again: a package the Marketplace
-   already has is passed over.
+   **A run that failed** is continued with **Re-run failed jobs**, never with **Re-run all
+   jobs**: the jobs that are run again take the packages the first attempt built, and a package
+   the Marketplace already has is passed over. Running all jobs would build the packages anew,
+   and a platform that was uploaded before would keep the old file while the others get new ones.
+
+   **A release tag is never moved, and never deleted and pushed again.** The Marketplace keeps
+   what it has of a version and says nothing (that is what passing over means), so the tag, the
+   GitHub release and the Marketplace would no longer be the same files. What is wrong with a
+   release is mended by the next version.
 
 4. **Open VSX**, by hand until the workflow does it too. Download the packages of the GitHub
    release into an empty directory, and publish all of them:

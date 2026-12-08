@@ -40,6 +40,18 @@ describe('the section of the changelog for a version', () => {
     );
   });
 
+  it('is found below a heading without a date', () => {
+    expect(changelogSection('## [1.1.0]\n\n- A thing.\n\n## [1.0.0] - 2026-01-01\n\n- Old.\n', '1.1.0')).toBe(
+      '- A thing.',
+    );
+  });
+
+  it('ends at a heading of the same level that names no version', () => {
+    expect(
+      changelogSection('## [1.1.0] - 2026-02-01\n\n- A thing.\n\n## Older versions\n\nElsewhere.\n', '1.1.0'),
+    ).toBe('- A thing.');
+  });
+
   it('is none for a version without a heading', () => {
     expect(changelogSection(CHANGELOG, '2.0.0')).toBeUndefined();
     // 1.1.0 is not 1.1.

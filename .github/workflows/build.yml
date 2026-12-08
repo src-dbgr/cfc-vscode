@@ -8,6 +8,9 @@ on:
   # workflow and publishes the artifact `vsix` it uploads.
   workflow_call:
 
+# Called by release.yml, the group is that of the caller's run (Release-<ref>). A caller must not take a
+# group of its own that reads the same, as in release-${{ github.ref }}: the names of groups are not case
+# sensitive, and the two would wait for or cancel each other.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
