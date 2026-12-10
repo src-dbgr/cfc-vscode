@@ -6,6 +6,17 @@ All notable changes to CFC LLM Context for VS Code are documented here. The form
 
 ## [Unreleased]
 
+### Changed
+
+- The bundled `cfc` is 0.10.0. In a workspace that is not trusted (Restricted Mode) your global
+  gitignore and the `.git/info/exclude` of the repository now apply: what you hide everywhere
+  (`.env`, the files of an editor) is no longer listed or embedded there unless the repository
+  takes it back (`!.env`). A document of such a run can hold fewer files than before, never more;
+  patterns in `cfcLlmContext.alwaysIgnore` that made up for the missing rules still work and are no
+  longer needed. The repository has no say in where the global gitignore is, and
+  `.git/info/exclude` is read through no link. A trusted workspace is read as before, and so is a
+  workspace that is not trusted with a `cfc` 0.9.x of your own.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

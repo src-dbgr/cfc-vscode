@@ -48,8 +48,9 @@ and harmless.
 
 ### What is embedded
 
-- **Folders are embedded as `cfc` sees them**: `.gitignore`, `.ignore` and `.git/info/exclude`
-  respected, also those of the repository above the workspace folder. `.git` is never embedded.
+- **Folders are embedded as `cfc` sees them**: `.gitignore`, `.ignore`, `.git/info/exclude` and
+  your global gitignore respected, also the ignore files of the repository above the workspace
+  folder. `.git` is never embedded.
 - **A file that is selected by name is embedded even if an ignore file names it**: you asked for
   it. This is the one difference between selecting a folder and selecting the files in it.
 - **The directory tree** of a selection is the tree of what is embedded (the files of the document
@@ -159,12 +160,16 @@ older than 0.9.0 is not run in a workspace that is not trusted, as it cannot kee
     project, not a file, repository data). A link or a pipe that is itself selected by name fails
     the run with a message that says which one it was. A document is not saved through a link of
     the workspace that leads out of it; the message then says that it was not written.
-  - The one thing such a run reads outside of its folder are the `.gitignore` and `.ignore` files
-    of the directories above it, up to the root of the repository the folder lies in (and none of
-    them through a link out of that repository): what the repository hides stays hidden in a
-    document of a folder below its root. Only these ignore files decide what is listed: your
-    global gitignore and `.git/info/exclude` do not apply there, so name what you hide everywhere
-    in `cfcLlmContext.alwaysIgnore` of your user settings.
+  - What such a run reads outside of its folder are ignore rules, which hide an entry and do
+    nothing else: the `.gitignore` and `.ignore` files of the directories above it, up to the root
+    of the repository the folder lies in (and none of them through a link out of that repository),
+    so that what the repository hides stays hidden in a document of a folder below its root; and,
+    with cfc 0.10.0 or newer (the bundled one), your global gitignore and the `.git/info/exclude`
+    of the repository, so that what you hide everywhere (`.env`, the files of an editor) stays
+    hidden there too. Where the global gitignore is, only your own git configuration says, never
+    the repository's; `.git/info/exclude` is read as a regular file and through no link. An older
+    `cfc` of your own reads neither of the two there: with it, name what you hide everywhere in
+    `cfcLlmContext.alwaysIgnore` of your user settings.
   - **A `cfc` of your own that is older than 0.9.0 is not run there**: it cannot keep to its
     project and would read a link wherever it leads. Copying and saving then say so, with the
     version in use, and nothing is copied or written. Clear `cfcLlmContext.cfcPath` to use the
