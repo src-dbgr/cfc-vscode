@@ -6,6 +6,7 @@ import {
   CHANGES_AND_BUDGET_VERSION,
   KEEP_TO_PROJECT_VERSION,
   MINIMUM_VERSION,
+  USER_IGNORE_RULES_VERSION,
 } from '../../src/client/model/capabilities';
 import { FORMATS } from '../../src/client/model/options';
 import { parseSize } from '../../src/context/textParsing';
@@ -58,7 +59,7 @@ const { properties } = manifest.contributes.configuration;
 describe('the manifest', () => {
   it('is the extension the code says it is', () => {
     expect(`${manifest.publisher}.${manifest.name}`).toBe(EXTENSION_ID);
-    expect(manifest.version).toBe('0.1.0');
+    expect(manifest.version).toBe('0.1.1');
     expect(manifest.license).toBe('MIT');
     expect(fs.existsSync(path.join(REPOSITORY_ROOT, manifest.icon))).toBe(true);
   });
@@ -207,12 +208,21 @@ describe('the numbers the texts name', () => {
     expect(text('capabilities.untrustedWorkspaces.description')).toContain(
       `With a cfc older than ${KEEP_TO_PROJECT_VERSION} they are refused there`,
     );
+    expect(readme).toContain(`with cfc ${USER_IGNORE_RULES_VERSION} or newer (the bundled one)`);
+    expect(text('capabilities.untrustedWorkspaces.description')).toContain(
+      `with cfc ${USER_IGNORE_RULES_VERSION} or newer (the bundled one)`,
+    );
     // No other version of cfc is named: the one that is bundled is in cfc-binaries.json alone.
     const named = new Set(
       [...(readme + JSON.stringify(nls)).matchAll(/\b0\.\d+\.\d+\b/g)].map((match) => match[0]),
     );
     expect([...named].sort()).toEqual(
-      [MINIMUM_VERSION, CHANGES_AND_BUDGET_VERSION, KEEP_TO_PROJECT_VERSION].sort(),
+      [
+        MINIMUM_VERSION,
+        CHANGES_AND_BUDGET_VERSION,
+        KEEP_TO_PROJECT_VERSION,
+        USER_IGNORE_RULES_VERSION,
+      ].sort(),
     );
   });
 

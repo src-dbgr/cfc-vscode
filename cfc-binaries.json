@@ -15,43 +15,43 @@
     "the x64 binary through its emulation (Windows 11; Windows 10 on arm64 has none for x64), so its",
     "package holds that archive."
   ],
-  "version": "0.9.0",
+  "version": "0.10.0",
   "baseUrl": "https://github.com/src-dbgr/context-file-concat/releases/download",
   "targets": {
     "darwin-arm64": {
       "rustTarget": "aarch64-apple-darwin",
       "archive": "tar.gz",
-      "sha256": "fa64bf1a2619e6f64f7cd0446e2eb95ed7f4b5c1a96d9e7c600083f4b996faa2",
+      "sha256": "d416fa5bb107c0ed028b6f0fc50b3ce8971eb3d41001330cb7b8f0d1f1077879",
       "hosts": ["darwin-arm64"]
     },
     "darwin-x64": {
       "rustTarget": "x86_64-apple-darwin",
       "archive": "tar.gz",
-      "sha256": "0e0023e87406fd5cb8f5a3b90bc2b0edd12364a762559d0b7b91f4e722d477d3",
+      "sha256": "fc2e521c15a304fb4a95dd7f69b4a55bca2f76a1d32787d5a1860a3e6cd72748",
       "hosts": ["darwin-x64"]
     },
     "win32-x64": {
       "rustTarget": "x86_64-pc-windows-msvc",
       "archive": "zip",
-      "sha256": "4284dbbf2a6fd625fd9c1a9dfa57c93b8d272c39e557d5f67d642a8165ee3ad5",
+      "sha256": "e011c079cff48c5261880391778dd933f59488bf52dfa3a38d061e896ee652fe",
       "hosts": ["win32-x64"]
     },
     "win32-arm64": {
       "rustTarget": "x86_64-pc-windows-msvc",
       "archive": "zip",
-      "sha256": "4284dbbf2a6fd625fd9c1a9dfa57c93b8d272c39e557d5f67d642a8165ee3ad5",
+      "sha256": "e011c079cff48c5261880391778dd933f59488bf52dfa3a38d061e896ee652fe",
       "hosts": ["win32-arm64"]
     },
     "linux-x64": {
       "rustTarget": "x86_64-unknown-linux-musl",
       "archive": "tar.gz",
-      "sha256": "19750b83ebb39fe936f0c93289a19d455d3cab4e5ed85245a229bad8a7882abe",
+      "sha256": "4d99dc5c87a12c5073839e987fd338c5870cb19ee96f83db8acfc68fe760fa30",
       "hosts": ["linux-x64"]
     },
     "alpine-x64": {
       "rustTarget": "x86_64-unknown-linux-musl",
       "archive": "tar.gz",
-      "sha256": "19750b83ebb39fe936f0c93289a19d455d3cab4e5ed85245a229bad8a7882abe",
+      "sha256": "4d99dc5c87a12c5073839e987fd338c5870cb19ee96f83db8acfc68fe760fa30",
       "hosts": ["linux-x64"]
     }
   }

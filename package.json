@@ -2,7 +2,7 @@
   "name": "cfc-llm-context",
   "displayName": "CFC LLM Context",
   "description": "Copy files and folders as one document for a language model: header, directory tree and files, as plain text, Markdown or XML. Runs the bundled cfc; nothing leaves your machine.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "src-dbgr",
   "license": "MIT",
   "private": true,

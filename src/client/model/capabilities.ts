@@ -46,6 +46,12 @@ export const CHANGES_AND_BUDGET_VERSION = '0.8.0';
 /** The cfc that first has `keep_to_project`. Named in the texts; the feature decides. */
 export const KEEP_TO_PROJECT_VERSION = '0.9.0';
 
+/**
+ * The cfc whose run that keeps to its project first applies the global gitignore of the user and
+ * `.git/info/exclude`. Named in the texts; no feature tells it, and the extension asks nothing of it.
+ */
+export const USER_IGNORE_RULES_VERSION = '0.10.0';
+
 export class CfcCapabilities {
   readonly features: ReadonlySet<string>;
 
