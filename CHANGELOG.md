@@ -6,6 +6,8 @@ All notable changes to CFC LLM Context for VS Code are documented here. The form
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-10
+
 ### Changed
 
 - The bundled `cfc` is 0.10.0. In a workspace that is not trusted (Restricted Mode) your global

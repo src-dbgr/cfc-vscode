@@ -59,7 +59,7 @@ const { properties } = manifest.contributes.configuration;
 describe('the manifest', () => {
   it('is the extension the code says it is', () => {
     expect(`${manifest.publisher}.${manifest.name}`).toBe(EXTENSION_ID);
-    expect(manifest.version).toBe('0.1.0');
+    expect(manifest.version).toBe('0.1.1');
     expect(manifest.license).toBe('MIT');
     expect(fs.existsSync(path.join(REPOSITORY_ROOT, manifest.icon))).toBe(true);
   });
