@@ -8,3 +8,8 @@ package-lock.json
 test/fixtures/cfc/
 licenses/cfc-LICENSE
 licenses/cl100k_base.vocab.LICENSE
+
+# agent-rules v3: installed and managed by its installer
+.claude/
+.agent-rules.json
+AGENTS.md
