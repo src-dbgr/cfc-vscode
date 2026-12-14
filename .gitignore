@@ -8,3 +8,6 @@ bin/
 .vscode-test/
 *.vsix
 .DS_Store
+
+# agent-rules v3
+tmp/
